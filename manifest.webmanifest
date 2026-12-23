@@ -1,0 +1,19 @@
+{
+  "name": "リアルタイムドイツ語",
+  "short_name": "リアルタイムドイツ語",
+  "description": "1文字入力するたびにドイツ語の意味・性・格・逐語訳・予想単語をリアルタイム表示する学習Webアプリ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#3b5bdb",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

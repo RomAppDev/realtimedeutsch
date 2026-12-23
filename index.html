@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3b5bdb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="リアルタイムドイツ語">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>リアルタイムドイツ語</title>
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-sub: #f1f4f9;
+    --text: #182032;
+    --text-sub: #5c677d;
+    --text-muted: #8b95a7;
+    --border: #e2e8f0;
+    --primary: #3b5bdb;
+    --primary-soft: #eef2ff;
+    --ok-bg: #dcfce7; --ok-tx: #166534;
+    --err-bg: #fee2e2; --err-tx: #991b1b;
+    --warn-bg: #fef3c7; --warn-tx: #92400e;
+    --m-bg: #dbeafe; --m-tx: #1d4ed8; --m-bd: #93c5fd;
+    --f-bg: #ffe4e6; --f-tx: #be123c; --f-bd: #fda4af;
+    --n-bg: #dcfce7; --n-tx: #15803d; --n-bd: #86efac;
+    --pl-bg: #f3e8ff; --pl-tx: #7e22ce; --pl-bd: #d8b4fe;
+    --case-bg: #fef3c7; --case-tx: #b45309;
+    --radius: 14px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 10px calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+  header {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+    margin-bottom: 6px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 7px;
+    font-weight: 800; font-size: 16px; letter-spacing: -0.02em;
+  }
+  .brand-icon {
+    width: 26px; height: 26px; border-radius: 8px;
+    background: linear-gradient(135deg, #3b5bdb, #5c7cfa);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800;
+  }
+  .brand span.live { font-weight: 600; color: var(--primary); font-size: 13.5px; }
+  .header-actions { display: flex; align-items: center; gap: 5px; }
+  .icon-btn {
+    height: 34px; padding: 0 9px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-size: 12.5px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.96); background: var(--surface-sub); }
+  .api-dot { width: 7px; height: 7px; border-radius: 50%; background: #cbd5e1; display: inline-block; }
+  .api-dot.on { background: #22c55e; box-shadow: 0 0 0 2px #dcfce7; }
+
+  .err-banner {
+    display: none;
+    background: var(--err-bg); color: var(--err-tx);
+    font-size: 12px; font-weight: 600;
+    padding: 7px 10px; border-radius: 10px; margin-bottom: 6px;
+    word-break: break-word;
+  }
+  .err-banner.show { display: block; }
+
+  .main-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .input-wrap {
+    display: flex; align-items: flex-start;
+    padding: 8px 10px; border-bottom: 1px solid var(--border); background: #fff;
+  }
+  .input-wrap:focus-within {
+    box-shadow: inset 0 0 0 2px var(--primary);
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  #deInput {
+    flex: 1; width: 100%; border: none; outline: none; resize: none;
+    font-size: 17px; font-weight: 500; line-height: 1.4; padding: 4px;
+    color: var(--text); background: transparent;
+    min-height: 32px; max-height: 104px; font-family: inherit;
+  }
+  #deInput::placeholder { color: var(--text-muted); font-weight: 400; font-size: 14.5px; }
+  .input-btns { display: flex; align-items: center; gap: 3px; margin-left: 4px; padding-top: 2px; }
+  .mini-btn {
+    width: 30px; height: 30px; border: none; border-radius: 8px;
+    background: transparent; color: var(--text-sub);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 15px;
+  }
+  .mini-btn:active { background: var(--surface-sub); }
+  .mini-btn.hidden { display: none; }
+
+  #liveOutput { padding: 10px 12px; min-height: 74px; }
+  #localSlot { }
+  .empty-guide { text-align: center; padding: 6px 4px; color: var(--text-sub); font-size: 13px; }
+  .legend {
+    margin-top: 6px; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px;
+    font-size: 11.5px; font-weight: 700;
+  }
+  .lg-m { color: var(--m-tx); } .lg-f { color: var(--f-tx); }
+  .lg-n { color: var(--n-tx); } .lg-pl { color: var(--pl-tx); }
+
+  .badge {
+    display: inline-flex; align-items: center; padding: 1px 7px;
+    border-radius: 6px; font-size: 11.5px; font-weight: 700; line-height: 1.5; white-space: nowrap;
+  }
+  .b-m { background: var(--m-bg); color: var(--m-tx); }
+  .b-f { background: var(--f-bg); color: var(--f-tx); }
+  .b-n { background: var(--n-bg); color: var(--n-tx); }
+  .b-pl { background: var(--pl-bg); color: var(--pl-tx); }
+  .b-pos { background: var(--surface-sub); color: var(--text-sub); }
+  .b-case { background: var(--case-bg); color: var(--case-tx); }
+  .b-pred { background: var(--primary-soft); color: var(--primary); }
+  .b-ai { background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; }
+
+  .word-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .word-title-group { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .word-art { font-size: 14px; font-weight: 800; padding: 1px 6px; border-radius: 6px; }
+  .word-main { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+  .word-meaning { font-size: 17px; font-weight: 700; color: var(--text); margin: 4px 0; }
+  .word-meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .word-note {
+    margin-top: 5px; font-size: 12px; color: var(--text-sub);
+    background: var(--surface-sub); padding: 5px 8px; border-radius: 8px;
+  }
+  .save-btn {
+    border: 1px solid var(--border); background: #fff; color: var(--primary);
+    font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 8px; cursor: pointer;
+  }
+  .save-btn.saved { background: var(--primary-soft); border-color: #c7d2fe; }
+
+  .pred-section { margin-top: 8px; }
+  .pred-label { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; }
+  .pred-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 6px; }
+  .pred-card {
+    text-align: left; border: 1px solid var(--border); background: #fbfcfe;
+    border-radius: 10px; padding: 6px 8px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .pred-card:active { background: var(--primary-soft); border-color: var(--primary); }
+  .pred-w {
+    font-size: 13.5px; font-weight: 700; color: var(--text);
+    display: flex; align-items: center; gap: 4px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .pred-m { font-size: 11.5px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .idiom-box {
+    background: #eef2ff; border: 1px solid #c7d2fe;
+    border-radius: 10px; padding: 6px 9px; margin-bottom: 7px; font-size: 12.5px;
+  }
+  .idiom-box strong { color: var(--primary); }
+  .chips-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+  .tok-chip {
+    border: 1px solid var(--border); background: #fff; border-radius: 10px;
+    padding: 4px 8px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: flex-start;
+    min-width: 46px; max-width: 170px;
+  }
+  .tok-chip.g-m { border-color: var(--m-bd); background: #f8fbff; }
+  .tok-chip.g-f { border-color: var(--f-bd); background: #fff9fa; }
+  .tok-chip.g-n { border-color: var(--n-bd); background: #f7fef9; }
+  .tok-chip.g-pl { border-color: var(--pl-bd); background: #fcf9ff; }
+  .tok-chip.active { box-shadow: 0 0 0 2px var(--primary); border-color: var(--primary); }
+  .tok-top { display: flex; align-items: center; gap: 4px; font-size: 13.5px; font-weight: 700; color: var(--text); }
+  .tok-sub { font-size: 11px; color: var(--text-sub); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tok-case-dot {
+    font-size: 10px; font-weight: 700; color: var(--case-tx);
+    background: var(--case-bg); padding: 0 4px; border-radius: 4px;
+  }
+  .detail-drawer {
+    background: var(--surface-sub); border-radius: 10px;
+    padding: 8px 10px; margin: 6px 0 8px; font-size: 12.5px;
+  }
+  .literal-box {
+    font-size: 12.5px; color: var(--text-sub);
+    padding: 6px 8px; background: #f8fafc;
+    border: 1px dashed var(--border); border-radius: 8px; margin-bottom: 6px;
+  }
+  .literal-box strong { color: var(--text); font-size: 11.5px; margin-right: 4px; }
+
+  .ai-card {
+    margin-top: 8px; padding: 9px 10px; border-radius: 10px;
+    background: #f8fafc; border: 1px solid #cbd5e1;
+  }
+  .ai-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; gap: 6px; }
+  .ai-tag { font-size: 10.5px; font-weight: 800; color: #0e7490; letter-spacing: 0.03em; }
+  .ai-nat { font-size: 15px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+  .ai-lit { font-size: 12px; color: var(--text-sub); margin-bottom: 6px; }
+  .ai-note { font-size: 12px; color: var(--text-sub); background: #fff; border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; margin-top: 6px; }
+
+  .action-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin-top: 8px; padding-top: 8px;
+    border-top: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .footer-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .gt-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 700; color: var(--primary);
+    text-decoration: none; background: var(--primary-soft);
+    padding: 5px 9px; border-radius: 8px; border: none; cursor: pointer;
+  }
+  .ai-trigger-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 700; color: #0e7490;
+    background: #ecfeff; border: 1px solid #a5f3fc;
+    padding: 4px 9px; border-radius: 8px; cursor: pointer;
+  }
+  .retry-free-btn {
+    margin-top: 6px; width: 100%; padding: 7px 10px;
+    border: 1px solid #fbbf24; background: #fffbeb; color: #92400e;
+    border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+
+  /* Slide-over Panels with extra bottom padding for iOS safe area / floating bars */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.42);
+    z-index: 50; display: none; justify-content: flex-end;
+  }
+  .overlay.open { display: flex; }
+  .panel {
+    width: min(400px, 94vw); height: 100%; background: var(--surface);
+    display: flex; flex-direction: column; box-shadow: -4px 0 24px rgba(0,0,0,0.16);
+  }
+  .panel-head {
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-weight: 800; font-size: 15px;
+  }
+  .panel-body {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 12px 14px 128px;
+  }
+  .filter-row { display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
+  .pill {
+    border: 1px solid var(--border); background: #fff;
+    padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    cursor: pointer; color: var(--text-sub);
+  }
+  .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .vocab-item {
+    border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+    margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .vocab-item-left { cursor: pointer; flex: 1; }
+  .field-group { margin-bottom: 13px; }
+  .field-group label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
+  .field-group input, .field-group select {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; background: #fff; color: var(--text);
+  }
+  .field-help { font-size: 11.5px; color: var(--text-sub); margin-top: 4px; }
+  .row-btns { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .primary-btn {
+    width: 100%; padding: 10px 12px; border: none; border-radius: 10px;
+    background: var(--primary); color: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer;
+  }
+  .free-btn {
+    width: 100%; padding: 9px 12px; border: 1px solid #93c5fd; border-radius: 10px;
+    background: linear-gradient(135deg, #eef2ff, #e0f2fe); color: #1d4ed8;
+    font-weight: 800; font-size: 13px; cursor: pointer; margin-top: 6px;
+  }
+  .free-btn:disabled { opacity: 0.6; cursor: wait; }
+  .sec-btn {
+    padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: #fff; font-weight: 700; font-size: 12px; cursor: pointer; color: var(--text);
+  }
+  .sec-btn:active { background: var(--surface-sub); }
+  .status-box {
+    margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; display: none; white-space: pre-line; word-break: break-word;
+  }
+  .status-box.ok { display: block; background: var(--ok-bg); color: var(--ok-tx); }
+  .status-box.err { display: block; background: var(--err-bg); color: var(--err-tx); }
+  .status-box.info { display: block; background: var(--surface-sub); color: var(--text-sub); }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px;
+    font-size: 12.5px; font-weight: 700;
+  }
+  .debug-box {
+    margin-top: 12px; padding: 8px; border-radius: 8px;
+    background: #0f172a; color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; line-height: 1.45; max-height: 180px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e293b; color: #fff; padding: 8px 14px;
+    border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-icon">DE</div>
+      <span>リアルタイム<span class="live">ドイツ語</span></span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="openVocabBtn" type="button" aria-label="単語帳">
+        <span>🔖</span><span id="vocabCount">0</span>
+      </button>
+      <button class="icon-btn" id="openSettingsBtn" type="button" aria-label="AI・API設定">
+        <span class="api-dot" id="apiDot"></span><span>AI設定</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="err-banner" id="errBanner"></div>
+
+  <main class="main-card">
+    <div class="input-wrap">
+      <textarea id="deInput" rows="1" placeholder="ドイツ語を入力（例: werden / Ich möchte einen Kaf）" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="input-btns">
+        <button class="mini-btn hidden" id="clearBtn" type="button" title="クリア">✕</button>
+        <button class="mini-btn" id="speakBtn" type="button" title="ドイツ語で読み上げ">🔊</button>
+      </div>
+    </div>
+    <div id="liveOutput">
+      <div id="localSlot"></div>
+      <div id="apiResultSlot"></div>
+      <div id="footerSlot"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Vocab Drawer -->
+<div class="overlay" id="vocabOverlay">
+  <div class="panel">
+    <div class="panel-head">
+      <span>🔖 マイ単語帳</span>
+      <button class="mini-btn" id="closeVocabBtn" type="button">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="filter-row" id="vocabFilters">
+        <button class="pill active" data-f="all" type="button">すべて</button>
+        <button class="pill" data-f="m" type="button">der男性</button>
+        <button class="pill" data-f="f" type="button">die女性</button>
+        <button class="pill" data-f="n" type="button">das中性</button>
+        <button class="pill" data-f="other" type="button">動詞・他</button>
+      </div>
+      <div id="vocabList"></div>
+      <div class="row-btns" style="margin-top:12px;">
+        <button class="sec-btn" id="exportVocabBtn" type="button" style="flex:1;">JSON書き出し</button>
+        <button class="sec-btn" id="clearVocabBtn" type="button">全削除</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AI / API Settings & Diagnostics Drawer -->
+<div class="overlay" id="settingsOverlay">
+  <div class="panel">
+    <div class="panel-head">
+      <span>⚙️ 個人端末 AI・API設定</span>
+      <button class="mini-btn" id="closeSettingsBtn" type="button">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="word-note" style="margin-top:0; margin-bottom:12px;">
+        <strong>🔒 キーはこの端末のブラウザのみに保存されます。</strong><br>
+        未設定でも内蔵辞書（743語＋825活用形）は0msで動作します。
+      </div>
+
+      <div class="field-group">
+        <label for="geminiApiKey">Gemini API キー（<a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer" style="color:var(--primary);text-decoration:underline;">Google AI Studioで発行 ↗</a>）</label>
+        <input type="password" id="geminiApiKey" placeholder="AIza...">
+        <button class="free-btn" id="autoFreeModelBtn" type="button">✨ 無料枠で使えるモデルを自動選択</button>
+        <div class="field-help">軽量テキストモデル（flash-lite → flash優先）から順に疎通確認し、HTTP 200で応答するモデルを自動確定します。</div>
+      </div>
+
+      <div class="field-group">
+        <label for="geminiModel">使用するGeminiモデルID</label>
+        <input type="text" id="geminiModel" placeholder="空のままでも自動探索します">
+        <select id="modelSelect" style="margin-top:6px; display:none;"></select>
+        <div class="row-btns">
+          <button class="sec-btn" id="fetchModelsBtn" type="button" style="flex:1;">📋 モデル一覧取得</button>
+          <button class="sec-btn" id="testApiBtn" type="button" style="flex:1;">🔌 接続テスト</button>
+        </div>
+        <div class="status-box" id="apiTestStatus"></div>
+      </div>
+
+      <div class="toggle-row">
+        <span>入力停止後に自動でAI解析する</span>
+        <input type="checkbox" id="autoAiToggle" style="width:18px; height:18px;">
+      </div>
+
+      <div class="field-group">
+        <label for="gtApiKey">Google Cloud Translation API キー（任意）</label>
+        <input type="password" id="gtApiKey" placeholder="AIza...（任意）">
+      </div>
+
+      <button class="primary-btn" id="saveSettingsBtn" type="button">設定をこの端末に保存</button>
+      <div class="row-btns" style="margin-top:8px;">
+        <button class="sec-btn" id="resetKeysBtn" type="button" style="flex:1; color:#be123c;">APIキーを消去</button>
+        <button class="sec-btn" id="toggleDebugBtn" type="button" style="flex:1;">🐞 デバッグログ</button>
+      </div>
+
+      <div id="debugSection" style="display:none; margin-top:10px;">
+        <div class="row-btns" style="margin-bottom:4px;">
+          <button class="sec-btn" id="copyDebugBtn" type="button" style="flex:1;">📋 ログをコピー</button>
+          <button class="sec-btn" id="clearDebugBtn" type="button">クリア</button>
+        </div>
+        <div class="debug-box" id="debugBox">ログはまだありません</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  // --- Debug Ring Buffer (masks API keys automatically) ---
+  const debugLogs = [];
+  function maskKey(str) {
+    return String(str || "").replace(/AIza[0-9A-Za-z_\-]{20,}/g, "AIza***MASKED***");
+  }
+  function addLog(level, msg) {
+    const t = new Date().toTimeString().slice(0, 8);
+    debugLogs.push(`[${t}][${level}] ${maskKey(msg)}`);
+    if (debugLogs.length > 50) debugLogs.shift();
+    const box = document.getElementById("debugBox");
+    if (box) box.textContent = debugLogs.join("\n");
+  }
+
+  window.addEventListener("error", (e) => {
+    const msg = (e && e.message) ? e.message : "不明なエラー";
+    addLog("ERR", "window.error: " + msg);
+    const b = document.getElementById("errBanner");
+    if (b) { b.textContent = "実行エラー: " + maskKey(msg); b.classList.add("show"); }
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    const reason = e && e.reason ? (e.reason.message || String(e.reason)) : "Promiseエラー";
+    addLog("ERR", "unhandledrejection: " + reason);
+    const b = document.getElementById("errBanner");
+    if (b) { b.textContent = "非同期エラー: " + maskKey(reason); b.classList.add("show"); }
+  });
+
+  // Register Service Worker on HTTPS / localhost
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch((err) => addLog("WARN", "SW登録スキップ: " + err));
+    });
+  }
+
+  // --- Built-in Local Dictionary (Verified, 0 overlap) ---
+  const DICT = {"apfel":{"w":"Apfel","pos":"名詞","art":"der","g":"m","pl":"Äpfel","m":"りんご","n":""},"kaffee":{"w":"Kaffee","pos":"名詞","art":"der","g":"m","pl":"Kaffees","m":"コーヒー","n":""},"tee":{"w":"Tee","pos":"名詞","art":"der","g":"m","pl":"Tees","m":"お茶・紅茶","n":""},"wasser":{"w":"Wasser","pos":"名詞","art":"das","g":"n","pl":"-","m":"水","n":"通常単数のみ"},"bier":{"w":"Bier","pos":"名詞","art":"das","g":"n","pl":"Biere","m":"ビール","n":""},"wein":{"w":"Wein","pos":"名詞","art":"der","g":"m","pl":"Weine","m":"ワイン","n":""},"milch":{"w":"Milch","pos":"名詞","art":"die","g":"f","pl":"-","m":"牛乳","n":"通常単数のみ"},"saft":{"w":"Saft","pos":"名詞","art":"der","g":"m","pl":"Säfte","m":"ジュース","n":""},"brot":{"w":"Brot","pos":"名詞","art":"das","g":"n","pl":"Brote","m":"パン","n":""},"brötchen":{"w":"Brötchen","pos":"名詞","art":"das","g":"n","pl":"Brötchen","m":"小型パン・ロールパン","n":""},"butter":{"w":"Butter","pos":"名詞","art":"die","g":"f","pl":"-","m":"バター","n":""},"käse":{"w":"Käse","pos":"名詞","art":"der","g":"m","pl":"Käse","m":"チーズ","n":""},"ei":{"w":"Ei","pos":"名詞","art":"das","g":"n","pl":"Eier","m":"卵","n":""},"fleisch":{"w":"Fleisch","pos":"名詞","art":"das","g":"n","pl":"-","m":"肉","n":""},"fisch":{"w":"Fisch","pos":"名詞","art":"der","g":"m","pl":"Fische","m":"魚","n":""},"gemüse":{"w":"Gemüse","pos":"名詞","art":"das","g":"n","pl":"-","m":"野菜","n":""},"obst":{"w":"Obst","pos":"名詞","art":"das","g":"n","pl":"-","m":"果物","n":""},"salat":{"w":"Salat","pos":"名詞","art":"der","g":"m","pl":"Salate","m":"サラダ・レタス","n":""},"suppe":{"w":"Suppe","pos":"名詞","art":"die","g":"f","pl":"Suppen","m":"スープ","n":""},"kuchen":{"w":"Kuchen","pos":"名詞","art":"der","g":"m","pl":"Kuchen","m":"ケーキ","n":""},"zucker":{"w":"Zucker","pos":"名詞","art":"der","g":"m","pl":"-","m":"砂糖","n":""},"salz":{"w":"Salz","pos":"名詞","art":"das","g":"n","pl":"Salze","m":"塩","n":""},"essen":{"w":"Essen","pos":"名詞","art":"das","g":"n","pl":"Essen","m":"食べ物・食事 / [動] 食べる","n":"","f":"isst / aß / gegessen"},"frühstück":{"w":"Frühstück","pos":"名詞","art":"das","g":"n","pl":"Frühstücke","m":"朝食","n":""},"mittagessen":{"w":"Mittagessen","pos":"名詞","art":"das","g":"n","pl":"Mittagessen","m":"昼食","n":""},"abendessen":{"w":"Abendessen","pos":"名詞","art":"das","g":"n","pl":"Abendessen","m":"夕食","n":""},"restaurant":{"w":"Restaurant","pos":"名詞","art":"das","g":"n","pl":"Restaurants","m":"レストラン","n":""},"café":{"w":"Café","pos":"名詞","art":"das","g":"n","pl":"Cafés","m":"カフェ","n":""},"rechnung":{"w":"Rechnung","pos":"名詞","art":"die","g":"f","pl":"Rechnungen","m":"お会計・請求書","n":""},"speisekarte":{"w":"Speisekarte","pos":"名詞","art":"die","g":"f","pl":"Speisekarten","m":"メニュー表","n":""},"tisch":{"w":"Tisch","pos":"名詞","art":"der","g":"m","pl":"Tische","m":"テーブル・机","n":""},"stuhl":{"w":"Stuhl","pos":"名詞","art":"der","g":"m","pl":"Stühle","m":"椅子","n":""},"bett":{"w":"Bett","pos":"名詞","art":"das","g":"n","pl":"Betten","m":"ベッド","n":""},"fenster":{"w":"Fenster","pos":"名詞","art":"das","g":"n","pl":"Fenster","m":"窓","n":""},"tür":{"w":"Tür","pos":"名詞","art":"die","g":"f","pl":"Türen","m":"ドア・扉","n":""},"zimmer":{"w":"Zimmer","pos":"名詞","art":"das","g":"n","pl":"Zimmer","m":"部屋","n":""},"küche":{"w":"Küche","pos":"名詞","art":"die","g":"f","pl":"Küchen","m":"キッチン・台所","n":""},"bad":{"w":"Bad","pos":"名詞","art":"das","g":"n","pl":"Bäder","m":"浴室・風呂","n":""},"wohnung":{"w":"Wohnung","pos":"名詞","art":"die","g":"f","pl":"Wohnungen","m":"アパート・住まい","n":""},"haus":{"w":"Haus","pos":"名詞","art":"das","g":"n","pl":"Häuser","m":"家・建物","n":""},"garten":{"w":"Garten","pos":"名詞","art":"der","g":"m","pl":"Gärten","m":"庭","n":""},"schlüssel":{"w":"Schlüssel","pos":"名詞","art":"der","g":"m","pl":"Schlüssel","m":"鍵","n":""},"lampe":{"w":"Lampe","pos":"名詞","art":"die","g":"f","pl":"Lampen","m":"ランプ・照明","n":""},"buch":{"w":"Buch","pos":"名詞","art":"das","g":"n","pl":"Bücher","m":"本","n":""},"zeitung":{"w":"Zeitung","pos":"名詞","art":"die","g":"f","pl":"Zeitungen","m":"新聞","n":""},"brief":{"w":"Brief","pos":"名詞","art":"der","g":"m","pl":"Briefe","m":"手紙","n":""},"wort":{"w":"Wort","pos":"名詞","art":"das","g":"n","pl":"Wörter / Worte","m":"単語・言葉","n":"個別の語はWörter、発言はWorte"},"satz":{"w":"Satz","pos":"名詞","art":"der","g":"m","pl":"Sätze","m":"文・文章","n":""},"sprache":{"w":"Sprache","pos":"名詞","art":"die","g":"f","pl":"Sprachen","m":"言語・言葉","n":""},"deutsch":{"w":"Deutsch","pos":"名詞・形容詞","art":"das","g":"n","pl":"-","m":"ドイツ語(das Deutsch) / [形] ドイツの","n":""},"japanisch":{"w":"Japanisch","pos":"名詞","art":"das","g":"n","pl":"-","m":"日本語","n":""},"englisch":{"w":"Englisch","pos":"名詞","art":"das","g":"n","pl":"-","m":"英語","n":""},"frage":{"w":"Frage","pos":"名詞","art":"die","g":"f","pl":"Fragen","m":"質問","n":""},"antwort":{"w":"Antwort","pos":"名詞","art":"die","g":"f","pl":"Antworten","m":"答え・返事","n":""},"name":{"w":"Name","pos":"名詞","art":"der","g":"m","pl":"Namen","m":"名前","n":"弱変化名詞 (des Namens, dem/den Namen)"},"nummer":{"w":"Nummer","pos":"名詞","art":"die","g":"f","pl":"Nummern","m":"番号","n":""},"adresse":{"w":"Adresse","pos":"名詞","art":"die","g":"f","pl":"Adressen","m":"住所","n":""},"handy":{"w":"Handy","pos":"名詞","art":"das","g":"n","pl":"Handys","m":"携帯電話・スマホ","n":""},"telefon":{"w":"Telefon","pos":"名詞","art":"das","g":"n","pl":"Telefone","m":"電話","n":""},"computer":{"w":"Computer","pos":"名詞","art":"der","g":"m","pl":"Computer","m":"コンピューター","n":""},"internet":{"w":"Internet","pos":"名詞","art":"das","g":"n","pl":"-","m":"インターネット","n":""},"foto":{"w":"Foto","pos":"名詞","art":"das","g":"n","pl":"Fotos","m":"写真","n":""},"bild":{"w":"Bild","pos":"名詞","art":"das","g":"n","pl":"Bilder","m":"絵・画像","n":""},"film":{"w":"Film","pos":"名詞","art":"der","g":"m","pl":"Filme","m":"映画","n":""},"musik":{"w":"Musik","pos":"名詞","art":"die","g":"f","pl":"-","m":"音楽","n":""},"lied":{"w":"Lied","pos":"名詞","art":"das","g":"n","pl":"Lieder","m":"歌・曲","n":""},"spiel":{"w":"Spiel","pos":"名詞","art":"das","g":"n","pl":"Spiele","m":"ゲーム・試合","n":""},"sport":{"w":"Sport","pos":"名詞","art":"der","g":"m","pl":"-","m":"スポーツ","n":""},"kunst":{"w":"Kunst","pos":"名詞","art":"die","g":"f","pl":"Künste","m":"芸術・アート","n":""},"geschichte":{"w":"Geschichte","pos":"名詞","art":"die","g":"f","pl":"Geschichten","m":"歴史・物語","n":""},"kultur":{"w":"Kultur","pos":"名詞","art":"die","g":"f","pl":"Kulturen","m":"文化","n":""},"politik":{"w":"Politik","pos":"名詞","art":"die","g":"f","pl":"-","m":"政治","n":""},"wirtschaft":{"w":"Wirtschaft","pos":"名詞","art":"die","g":"f","pl":"-","m":"経済","n":""},"gesellschaft":{"w":"Gesellschaft","pos":"名詞","art":"die","g":"f","pl":"Gesellschaften","m":"社会・会社","n":""},"welt":{"w":"Welt","pos":"名詞","art":"die","g":"f","pl":"Welten","m":"世界","n":""},"land":{"w":"Land","pos":"名詞","art":"das","g":"n","pl":"Länder","m":"国・地方","n":""},"stadt":{"w":"Stadt","pos":"名詞","art":"die","g":"f","pl":"Städte","m":"都市・街","n":""},"dorf":{"w":"Dorf","pos":"名詞","art":"das","g":"n","pl":"Dörfer","m":"村","n":""},"straße":{"w":"Straße","pos":"名詞","art":"die","g":"f","pl":"Straßen","m":"通り・道路","n":""},"platz":{"w":"Platz","pos":"名詞","art":"der","g":"m","pl":"Plätze","m":"広場・場所・席","n":""},"weg":{"w":"Weg","pos":"名詞","art":"der","g":"m","pl":"Wege","m":"道・方法","n":""},"brücke":{"w":"Brücke","pos":"名詞","art":"die","g":"f","pl":"Brücken","m":"橋","n":""},"park":{"w":"Park","pos":"名詞","art":"der","g":"m","pl":"Parks","m":"公園","n":""},"bahnhof":{"w":"Bahnhof","pos":"名詞","art":"der","g":"m","pl":"Bahnhöfe","m":"駅","n":""},"flughafen":{"w":"Flughafen","pos":"名詞","art":"der","g":"m","pl":"Flughäfen","m":"空港","n":""},"zug":{"w":"Zug","pos":"名詞","art":"der","g":"m","pl":"Züge","m":"電車・列車","n":""},"bus":{"w":"Bus","pos":"名詞","art":"der","g":"m","pl":"Busse","m":"バス","n":""},"auto":{"w":"Auto","pos":"名詞","art":"das","g":"n","pl":"Autos","m":"自動車","n":""},"fahrrad":{"w":"Fahrrad","pos":"名詞","art":"das","g":"n","pl":"Fahrräder","m":"自転車","n":""},"flugzeug":{"w":"Flugzeug","pos":"名詞","art":"das","g":"n","pl":"Flugzeuge","m":"飛行機","n":""},"schiff":{"w":"Schiff","pos":"名詞","art":"das","g":"n","pl":"Schiffe","m":"船","n":""},"fahrkarte":{"w":"Fahrkarte","pos":"名詞","art":"die","g":"f","pl":"Fahrkarten","m":"乗車券・切符","n":""},"ticket":{"w":"Ticket","pos":"名詞","art":"das","g":"n","pl":"Tickets","m":"チケット","n":""},"reise":{"w":"Reise","pos":"名詞","art":"die","g":"f","pl":"Reisen","m":"旅行","n":""},"urlaub":{"w":"Urlaub","pos":"名詞","art":"der","g":"m","pl":"Urlaube","m":"休暇・バカンス","n":""},"hotel":{"w":"Hotel","pos":"名詞","art":"das","g":"n","pl":"Hotels","m":"ホテル","n":""},"museum":{"w":"Museum","pos":"名詞","art":"das","g":"n","pl":"Museen","m":"博物館・美術館","n":""},"kirche":{"w":"Kirche","pos":"名詞","art":"die","g":"f","pl":"Kirchen","m":"教会","n":""},"schloss":{"w":"Schloss","pos":"名詞","art":"das","g":"n","pl":"Schlösser","m":"城・宮殿・錠前","n":""},"geschäft":{"w":"Geschäft","pos":"名詞","art":"das","g":"n","pl":"Geschäfte","m":"店・ビジネス","n":""},"laden":{"w":"Laden","pos":"名詞","art":"der","g":"m","pl":"Läden","m":"店・ショップ","n":""},"supermarkt":{"w":"Supermarkt","pos":"名詞","art":"der","g":"m","pl":"Supermärkte","m":"スーパーマーケット","n":""},"markt":{"w":"Markt","pos":"名詞","art":"der","g":"m","pl":"Märkte","m":"市場","n":""},"bank":{"w":"Bank","pos":"名詞","art":"die","g":"f","pl":"Banken / Bänke","m":"銀行(Banken) / ベンチ(Bänke)","n":""},"post":{"w":"Post","pos":"名詞","art":"die","g":"f","pl":"-","m":"郵便局・郵便","n":""},"krankenhaus":{"w":"Krankenhaus","pos":"名詞","art":"das","g":"n","pl":"Krankenhäuser","m":"病院","n":""},"apotheke":{"w":"Apotheke","pos":"名詞","art":"die","g":"f","pl":"Apotheken","m":"薬局","n":""},"polizei":{"w":"Polizei","pos":"名詞","art":"die","g":"f","pl":"-","m":"警察","n":""},"schule":{"w":"Schule","pos":"名詞","art":"die","g":"f","pl":"Schulen","m":"学校","n":""},"universität":{"w":"Universität","pos":"名詞","art":"die","g":"f","pl":"Universitäten","m":"大学","n":"略称: die Uni"},"uni":{"w":"Uni","pos":"名詞","art":"die","g":"f","pl":"Unis","m":"大学（口語）","n":""},"bibliothek":{"w":"Bibliothek","pos":"名詞","art":"die","g":"f","pl":"Bibliotheken","m":"図書館","n":""},"unterricht":{"w":"Unterricht","pos":"名詞","art":"der","g":"m","pl":"-","m":"授業","n":""},"kurs":{"w":"Kurs","pos":"名詞","art":"der","g":"m","pl":"Kurse","m":"コース・講座","n":""},"prüfung":{"w":"Prüfung","pos":"名詞","art":"die","g":"f","pl":"Prüfungen","m":"試験・テスト","n":""},"hausaufgabe":{"w":"Hausaufgabe","pos":"名詞","art":"die","g":"f","pl":"Hausaufgaben","m":"宿題","n":""},"aufgabe":{"w":"Aufgabe","pos":"名詞","art":"die","g":"f","pl":"Aufgaben","m":"課題・任務","n":""},"studium":{"w":"Studium","pos":"名詞","art":"das","g":"n","pl":"Studien","m":"大学での勉強・専攻","n":""},"arbeit":{"w":"Arbeit","pos":"名詞","art":"die","g":"f","pl":"Arbeiten","m":"仕事・労働","n":""},"beruf":{"w":"Beruf","pos":"名詞","art":"der","g":"m","pl":"Berufe","m":"職業","n":""},"firma":{"w":"Firma","pos":"名詞","art":"die","g":"f","pl":"Firmen","m":"会社・企業","n":""},"büro":{"w":"Büro","pos":"名詞","art":"das","g":"n","pl":"Büros","m":"オフィス・事務所","n":""},"geld":{"w":"Geld","pos":"名詞","art":"das","g":"n","pl":"Gelder","m":"お金","n":""},"preis":{"w":"Preis","pos":"名詞","art":"der","g":"m","pl":"Preise","m":"値段・賞","n":""},"euro":{"w":"Euro","pos":"名詞","art":"der","g":"m","pl":"Euro","m":"ユーロ","n":""},"mensch":{"w":"Mensch","pos":"名詞","art":"der","g":"m","pl":"Menschen","m":"人間・人","n":"弱変化名詞 (des/dem/den Menschen)"},"mann":{"w":"Mann","pos":"名詞","art":"der","g":"m","pl":"Männer","m":"男性・夫","n":""},"frau":{"w":"Frau","pos":"名詞","art":"die","g":"f","pl":"Frauen","m":"女性・妻・〜さん(敬称)","n":""},"kind":{"w":"Kind","pos":"名詞","art":"das","g":"n","pl":"Kinder","m":"子ども","n":""},"junge":{"w":"Junge","pos":"名詞","art":"der","g":"m","pl":"Jungen","m":"少年・男の子","n":"弱変化名詞"},"mädchen":{"w":"Mädchen","pos":"名詞","art":"das","g":"n","pl":"Mädchen","m":"少女・女の子","n":"-chenで終わるため中性"},"familie":{"w":"Familie","pos":"名詞","art":"die","g":"f","pl":"Familien","m":"家族","n":""},"eltern":{"w":"Eltern","pos":"名詞","art":"die","g":"pl","pl":"Eltern","m":"両親","n":"複数名詞"},"vater":{"w":"Vater","pos":"名詞","art":"der","g":"m","pl":"Väter","m":"父","n":""},"mutter":{"w":"Mutter","pos":"名詞","art":"die","g":"f","pl":"Mütter","m":"母","n":""},"bruder":{"w":"Bruder","pos":"名詞","art":"der","g":"m","pl":"Brüder","m":"兄弟（兄・弟）","n":""},"schwester":{"w":"Schwester","pos":"名詞","art":"die","g":"f","pl":"Schwestern","m":"姉妹（姉・妹）","n":""},"sohn":{"w":"Sohn","pos":"名詞","art":"der","g":"m","pl":"Söhne","m":"息子","n":""},"tochter":{"w":"Tochter","pos":"名詞","art":"die","g":"f","pl":"Töchter","m":"娘","n":""},"großvater":{"w":"Großvater","pos":"名詞","art":"der","g":"m","pl":"Großväter","m":"祖父","n":""},"großmutter":{"w":"Großmutter","pos":"名詞","art":"die","g":"f","pl":"Großmütter","m":"祖母","n":""},"freund":{"w":"Freund","pos":"名詞","art":"der","g":"m","pl":"Freunde","m":"男友達・彼氏","n":""},"freundin":{"w":"Freundin","pos":"名詞","art":"die","g":"f","pl":"Freundinnen","m":"女友達・彼女","n":""},"leute":{"w":"Leute","pos":"名詞","art":"die","g":"pl","pl":"Leute","m":"人々","n":"複数名詞"},"student":{"w":"Student","pos":"名詞","art":"der","g":"m","pl":"Studenten","m":"男子大学生","n":"弱変化名詞 (des/dem/den Studenten)"},"studentin":{"w":"Studentin","pos":"名詞","art":"die","g":"f","pl":"Studentinnen","m":"女子大学生","n":""},"lehrer":{"w":"Lehrer","pos":"名詞","art":"der","g":"m","pl":"Lehrer","m":"男性教師","n":""},"lehrerin":{"w":"Lehrerin","pos":"名詞","art":"die","g":"f","pl":"Lehrerinnen","m":"女性教師","n":""},"professor":{"w":"Professor","pos":"名詞","art":"der","g":"m","pl":"Professoren","m":"教授","n":""},"arzt":{"w":"Arzt","pos":"名詞","art":"der","g":"m","pl":"Ärzte","m":"医者（男性）","n":""},"ärztin":{"w":"Ärztin","pos":"名詞","art":"die","g":"f","pl":"Ärztinnen","m":"医者（女性）","n":""},"kollege":{"w":"Kollege","pos":"名詞","art":"der","g":"m","pl":"Kollegen","m":"同僚（男性）","n":"弱変化名詞"},"chef":{"w":"Chef","pos":"名詞","art":"der","g":"m","pl":"Chefs","m":"上司・社長","n":""},"gast":{"w":"Gast","pos":"名詞","art":"der","g":"m","pl":"Gäste","m":"客・ゲスト","n":""},"nachbar":{"w":"Nachbar","pos":"名詞","art":"der","g":"m","pl":"Nachbarn","m":"隣人","n":"弱変化名詞"},"tier":{"w":"Tier","pos":"名詞","art":"das","g":"n","pl":"Tiere","m":"動物","n":""},"hund":{"w":"Hund","pos":"名詞","art":"der","g":"m","pl":"Hunde","m":"犬","n":""},"katze":{"w":"Katze","pos":"名詞","art":"die","g":"f","pl":"Katzen","m":"猫","n":""},"vogel":{"w":"Vogel","pos":"名詞","art":"der","g":"m","pl":"Vögel","m":"鳥","n":""},"pferd":{"w":"Pferd","pos":"名詞","art":"das","g":"n","pl":"Pferde","m":"馬","n":""},"zeit":{"w":"Zeit","pos":"名詞","art":"die","g":"f","pl":"Zeiten","m":"時間・時代","n":""},"uhr":{"w":"Uhr","pos":"名詞","art":"die","g":"f","pl":"Uhren","m":"時計・〜時","n":""},"sekunde":{"w":"Sekunde","pos":"名詞","art":"die","g":"f","pl":"Sekunden","m":"秒","n":""},"minute":{"w":"Minute","pos":"名詞","art":"die","g":"f","pl":"Minuten","m":"分","n":""},"stunde":{"w":"Stunde","pos":"名詞","art":"die","g":"f","pl":"Stunden","m":"1時間・授業時間","n":""},"tag":{"w":"Tag","pos":"名詞","art":"der","g":"m","pl":"Tage","m":"日・昼","n":""},"morgen":{"w":"Morgen","pos":"名詞・副詞","art":"der","g":"m","pl":"Morgen","m":"朝(der Morgen) / [副] 明日(morgen)","n":"大文字 Morgen は男性名詞「朝」、小文字 morgen は副詞「明日」"},"vormittag":{"w":"Vormittag","pos":"名詞","art":"der","g":"m","pl":"Vormittage","m":"午前","n":""},"mittag":{"w":"Mittag","pos":"名詞","art":"der","g":"m","pl":"Mittage","m":"正午・昼","n":""},"nachmittag":{"w":"Nachmittag","pos":"名詞","art":"der","g":"m","pl":"Nachmittage","m":"午後","n":""},"abend":{"w":"Abend","pos":"名詞","art":"der","g":"m","pl":"Abende","m":"夕方・夜","n":""},"nacht":{"w":"Nacht","pos":"名詞","art":"die","g":"f","pl":"Nächte","m":"夜・夜間","n":""},"woche":{"w":"Woche","pos":"名詞","art":"die","g":"f","pl":"Wochen","m":"週","n":""},"wochenende":{"w":"Wochenende","pos":"名詞","art":"das","g":"n","pl":"Wochenenden","m":"週末","n":""},"monat":{"w":"Monat","pos":"名詞","art":"der","g":"m","pl":"Monate","m":"月（暦）","n":""},"jahr":{"w":"Jahr","pos":"名詞","art":"das","g":"n","pl":"Jahre","m":"年","n":""},"frühling":{"w":"Frühling","pos":"名詞","art":"der","g":"m","pl":"Frühlinge","m":"春","n":""},"sommer":{"w":"Sommer","pos":"名詞","art":"der","g":"m","pl":"Sommer","m":"夏","n":""},"herbst":{"w":"Herbst","pos":"名詞","art":"der","g":"m","pl":"Herbste","m":"秋","n":""},"winter":{"w":"Winter","pos":"名詞","art":"der","g":"m","pl":"Winter","m":"冬","n":""},"montag":{"w":"Montag","pos":"名詞","art":"der","g":"m","pl":"Montage","m":"月曜日","n":""},"dienstag":{"w":"Dienstag","pos":"名詞","art":"der","g":"m","pl":"Dienstage","m":"火曜日","n":""},"mittwoch":{"w":"Mittwoch","pos":"名詞","art":"der","g":"m","pl":"Mittwoche","m":"水曜日","n":""},"donnerstag":{"w":"Donnerstag","pos":"名詞","art":"der","g":"m","pl":"Donnerstage","m":"木曜日","n":""},"freitag":{"w":"Freitag","pos":"名詞","art":"der","g":"m","pl":"Freitage","m":"金曜日","n":""},"samstag":{"w":"Samstag","pos":"名詞","art":"der","g":"m","pl":"Samstage","m":"土曜日","n":""},"sonntag":{"w":"Sonntag","pos":"名詞","art":"der","g":"m","pl":"Sonntage","m":"日曜日","n":""},"geburtstag":{"w":"Geburtstag","pos":"名詞","art":"der","g":"m","pl":"Geburtstage","m":"誕生日","n":""},"termin":{"w":"Termin","pos":"名詞","art":"der","g":"m","pl":"Termine","m":"予定・予約・アポ","n":""},"wetter":{"w":"Wetter","pos":"名詞","art":"das","g":"n","pl":"-","m":"天気","n":""},"sonne":{"w":"Sonne","pos":"名詞","art":"die","g":"f","pl":"Sonnen","m":"太陽","n":""},"mond":{"w":"Mond","pos":"名詞","art":"der","g":"m","pl":"Monde","m":"月（天体）","n":""},"stern":{"w":"Stern","pos":"名詞","art":"der","g":"m","pl":"Sterne","m":"星","n":""},"himmel":{"w":"Himmel","pos":"名詞","art":"der","g":"m","pl":"Himmel","m":"空・天国","n":""},"regen":{"w":"Regen","pos":"名詞","art":"der","g":"m","pl":"-","m":"雨","n":""},"schnee":{"w":"Schnee","pos":"名詞","art":"der","g":"m","pl":"-","m":"雪","n":""},"wind":{"w":"Wind","pos":"名詞","art":"der","g":"m","pl":"Winde","m":"風","n":""},"wolke":{"w":"Wolke","pos":"名詞","art":"die","g":"f","pl":"Wolken","m":"雲","n":""},"natur":{"w":"Natur","pos":"名詞","art":"die","g":"f","pl":"-","m":"自然","n":""},"baum":{"w":"Baum","pos":"名詞","art":"der","g":"m","pl":"Bäume","m":"木","n":""},"blume":{"w":"Blume","pos":"名詞","art":"die","g":"f","pl":"Blumen","m":"花","n":""},"wald":{"w":"Wald","pos":"名詞","art":"der","g":"m","pl":"Wälder","m":"森","n":""},"berg":{"w":"Berg","pos":"名詞","art":"der","g":"m","pl":"Berge","m":"山","n":""},"fluss":{"w":"Fluss","pos":"名詞","art":"der","g":"m","pl":"Flüsse","m":"川","n":""},"see":{"w":"See","pos":"名詞","art":"der/die","g":"m","pl":"Seen","m":"湖(der) / 海(die)","n":"der See=湖、die See=海"},"meer":{"w":"Meer","pos":"名詞","art":"das","g":"n","pl":"Meere","m":"海","n":""},"feuer":{"w":"Feuer","pos":"名詞","art":"das","g":"n","pl":"Feuer","m":"火","n":""},"luft":{"w":"Luft","pos":"名詞","art":"die","g":"f","pl":"Lüfte","m":"空気","n":""},"erde":{"w":"Erde","pos":"名詞","art":"die","g":"f","pl":"-","m":"地球・地面・土","n":""},"körper":{"w":"Körper","pos":"名詞","art":"der","g":"m","pl":"Körper","m":"体・身体","n":""},"kopf":{"w":"Kopf","pos":"名詞","art":"der","g":"m","pl":"Köpfe","m":"頭","n":""},"gesicht":{"w":"Gesicht","pos":"名詞","art":"das","g":"n","pl":"Gesichter","m":"顔","n":""},"auge":{"w":"Auge","pos":"名詞","art":"das","g":"n","pl":"Augen","m":"目","n":""},"ohr":{"w":"Ohr","pos":"名詞","art":"das","g":"n","pl":"Ohren","m":"耳","n":""},"nase":{"w":"Nase","pos":"名詞","art":"die","g":"f","pl":"Nasen","m":"鼻","n":""},"mund":{"w":"Mund","pos":"名詞","art":"der","g":"m","pl":"Münder","m":"口","n":""},"hand":{"w":"Hand","pos":"名詞","art":"die","g":"f","pl":"Hände","m":"手","n":""},"fuß":{"w":"Fuß","pos":"名詞","art":"der","g":"m","pl":"Füße","m":"足","n":""},"herz":{"w":"Herz","pos":"名詞","art":"das","g":"n","pl":"Herzen","m":"心臓・心","n":"不規則変化: des Herzens"},"leben":{"w":"Leben","pos":"名詞","art":"das","g":"n","pl":"Leben","m":"人生・命・生活 / [動] 生きる・暮らす","n":"","f":"lebt / lebte / gelebt"},"tod":{"w":"Tod","pos":"名詞","art":"der","g":"m","pl":"Tode","m":"死","n":""},"liebe":{"w":"Liebe","pos":"名詞","art":"die","g":"f","pl":"-","m":"愛","n":""},"glück":{"w":"Glück","pos":"名詞","art":"das","g":"n","pl":"-","m":"幸福・運","n":""},"angst":{"w":"Angst","pos":"名詞","art":"die","g":"f","pl":"Ängste","m":"恐れ・不安","n":""},"freude":{"w":"Freude","pos":"名詞","art":"die","g":"f","pl":"Freuden","m":"喜び","n":""},"lust":{"w":"Lust","pos":"名詞","art":"die","g":"f","pl":"Lüste","m":"意欲・〜したい気","n":""},"kraft":{"w":"Kraft","pos":"名詞","art":"die","g":"f","pl":"Kräfte","m":"力・エネルギー","n":""},"macht":{"w":"Macht","pos":"名詞","art":"die","g":"f","pl":"Mächte","m":"権力・力","n":""},"recht":{"w":"Recht","pos":"名詞","art":"das","g":"n","pl":"Rechte","m":"権利・法・正しさ","n":""},"freiheit":{"w":"Freiheit","pos":"名詞","art":"die","g":"f","pl":"Freiheiten","m":"自由","n":"-heitは女性名詞"},"frieden":{"w":"Frieden","pos":"名詞","art":"der","g":"m","pl":"-","m":"平和","n":""},"krieg":{"w":"Krieg","pos":"名詞","art":"der","g":"m","pl":"Kriege","m":"戦争","n":""},"wahrheit":{"w":"Wahrheit","pos":"名詞","art":"die","g":"f","pl":"Wahrheiten","m":"真実","n":"-heitは女性名詞"},"gedanke":{"w":"Gedanke","pos":"名詞","art":"der","g":"m","pl":"Gedanken","m":"考え・思考","n":"弱変化名詞"},"idee":{"w":"Idee","pos":"名詞","art":"die","g":"f","pl":"Ideen","m":"アイデア・考え","n":""},"meinung":{"w":"Meinung","pos":"名詞","art":"die","g":"f","pl":"Meinungen","m":"意見","n":"-ungは女性名詞"},"grund":{"w":"Grund","pos":"名詞","art":"der","g":"m","pl":"Gründe","m":"理由・根拠・地面","n":""},"problem":{"w":"Problem","pos":"名詞","art":"das","g":"n","pl":"Probleme","m":"問題","n":""},"lösung":{"w":"Lösung","pos":"名詞","art":"die","g":"f","pl":"Lösungen","m":"解決策","n":"-ungは女性名詞"},"beispiel":{"w":"Beispiel","pos":"名詞","art":"das","g":"n","pl":"Beispiele","m":"例","n":"zum Beispiel = 例えば"},"ergebnis":{"w":"Ergebnis","pos":"名詞","art":"das","g":"n","pl":"Ergebnisse","m":"結果","n":""},"ziel":{"w":"Ziel","pos":"名詞","art":"das","g":"n","pl":"Ziele","m":"目標・目的地","n":""},"plan":{"w":"Plan","pos":"名詞","art":"der","g":"m","pl":"Pläne","m":"計画","n":""},"erfolg":{"w":"Erfolg","pos":"名詞","art":"der","g":"m","pl":"Erfolge","m":"成功","n":""},"fehler":{"w":"Fehler","pos":"名詞","art":"der","g":"m","pl":"Fehler","m":"間違い・ミス","n":""},"hilfe":{"w":"Hilfe","pos":"名詞","art":"die","g":"f","pl":"Hilfen","m":"助け・援助","n":""},"dank":{"w":"Dank","pos":"名詞","art":"der","g":"m","pl":"-","m":"感謝","n":""},"wunsch":{"w":"Wunsch","pos":"名詞","art":"der","g":"m","pl":"Wünsche","m":"願い・希望","n":""},"traum":{"w":"Traum","pos":"名詞","art":"der","g":"m","pl":"Träume","m":"夢","n":""},"sinn":{"w":"Sinn","pos":"名詞","art":"der","g":"m","pl":"Sinne","m":"意味・感覚","n":""},"bedeutung":{"w":"Bedeutung","pos":"名詞","art":"die","g":"f","pl":"Bedeutungen","m":"意味・重要性","n":"-ungは女性名詞"},"unterschied":{"w":"Unterschied","pos":"名詞","art":"der","g":"m","pl":"Unterschiede","m":"違い・差","n":""},"zusammenhang":{"w":"Zusammenhang","pos":"名詞","art":"der","g":"m","pl":"Zusammenhänge","m":"文脈・関連","n":""},"anfang":{"w":"Anfang","pos":"名詞","art":"der","g":"m","pl":"Anfänge","m":"始まり・最初","n":""},"ende":{"w":"Ende","pos":"名詞","art":"das","g":"n","pl":"Enden","m":"終わり","n":""},"mitte":{"w":"Mitte","pos":"名詞","art":"die","g":"f","pl":"-","m":"真ん中・中央","n":""},"seite":{"w":"Seite","pos":"名詞","art":"die","g":"f","pl":"Seiten","m":"ページ・側・面","n":""},"teil":{"w":"Teil","pos":"名詞","art":"der/das","g":"m","pl":"Teile","m":"部分(der) / 部品(das)","n":""},"stück":{"w":"Stück","pos":"名詞","art":"das","g":"n","pl":"Stücke","m":"かけら・1個・劇","n":""},"ding":{"w":"Ding","pos":"名詞","art":"das","g":"n","pl":"Dinge","m":"物・事柄","n":""},"sache":{"w":"Sache","pos":"名詞","art":"die","g":"f","pl":"Sachen","m":"物事・件","n":""},"fall":{"w":"Fall","pos":"名詞","art":"der","g":"m","pl":"Fälle","m":"場合・ケース・格","n":""},"art":{"w":"Art","pos":"名詞","art":"die","g":"f","pl":"Arten","m":"種類・やり方","n":""},"weise":{"w":"Weise","pos":"名詞","art":"die","g":"f","pl":"Weisen","m":"方法・仕方","n":""},"form":{"w":"Form","pos":"名詞","art":"die","g":"f","pl":"Formen","m":"形・フォーム","n":""},"farbe":{"w":"Farbe","pos":"名詞","art":"die","g":"f","pl":"Farben","m":"色","n":""},"licht":{"w":"Licht","pos":"名詞","art":"das","g":"n","pl":"Lichter","m":"光・明かり","n":""},"kleidung":{"w":"Kleidung","pos":"名詞","art":"die","g":"f","pl":"-","m":"服・衣類","n":""},"hemd":{"w":"Hemd","pos":"名詞","art":"das","g":"n","pl":"Hemden","m":"シャツ","n":""},"hose":{"w":"Hose","pos":"名詞","art":"die","g":"f","pl":"Hosen","m":"ズボン","n":""},"schuh":{"w":"Schuh","pos":"名詞","art":"der","g":"m","pl":"Schuhe","m":"靴","n":""},"jacke":{"w":"Jacke","pos":"名詞","art":"die","g":"f","pl":"Jacken","m":"ジャケット・上着","n":""},"tasche":{"w":"Tasche","pos":"名詞","art":"die","g":"f","pl":"Taschen","m":"バッグ・ポケット","n":""},"brille":{"w":"Brille","pos":"名詞","art":"die","g":"f","pl":"Brillen","m":"眼鏡","n":""},"geschenk":{"w":"Geschenk","pos":"名詞","art":"das","g":"n","pl":"Geschenke","m":"プレゼント・贈り物","n":""},"party":{"w":"Party","pos":"名詞","art":"die","g":"f","pl":"Partys","m":"パーティー","n":""},"gespräch":{"w":"Gespräch","pos":"名詞","art":"das","g":"n","pl":"Gespräche","m":"会話・話し合い","n":""},"nachricht":{"w":"Nachricht","pos":"名詞","art":"die","g":"f","pl":"Nachrichten","m":"メッセージ・ニュース","n":""},"information":{"w":"Information","pos":"名詞","art":"die","g":"f","pl":"Informationen","m":"情報","n":"-tionは女性名詞"},"situation":{"w":"Situation","pos":"名詞","art":"die","g":"f","pl":"Situationen","m":"状況","n":"-tionは女性名詞"},"möglichkeit":{"w":"Möglichkeit","pos":"名詞","art":"die","g":"f","pl":"Möglichkeiten","m":"可能性・機会","n":"-keitは女性名詞"},"wirklichkeit":{"w":"Wirklichkeit","pos":"名詞","art":"die","g":"f","pl":"Wirklichkeiten","m":"現実","n":"-keitは女性名詞"},"erfahrung":{"w":"Erfahrung","pos":"名詞","art":"die","g":"f","pl":"Erfahrungen","m":"経験","n":"-ungは女性名詞"},"entwicklung":{"w":"Entwicklung","pos":"名詞","art":"die","g":"f","pl":"Entwicklungen","m":"発展・展開","n":"-ungは女性名詞"},"entscheidung":{"w":"Entscheidung","pos":"名詞","art":"die","g":"f","pl":"Entscheidungen","m":"決定","n":"-ungは女性名詞"},"beziehung":{"w":"Beziehung","pos":"名詞","art":"die","g":"f","pl":"Beziehungen","m":"関係・交際","n":"-ungは女性名詞"},"regierung":{"w":"Regierung","pos":"名詞","art":"die","g":"f","pl":"Regierungen","m":"政府","n":"-ungは女性名詞"},"wissenschaft":{"w":"Wissenschaft","pos":"名詞","art":"die","g":"f","pl":"Wissenschaften","m":"科学・学問","n":"-schaftは女性名詞"},"freundschaft":{"w":"Freundschaft","pos":"名詞","art":"die","g":"f","pl":"Freundschaften","m":"友情","n":"-schaftは女性名詞"},"gesundheit":{"w":"Gesundheit","pos":"名詞","art":"die","g":"f","pl":"-","m":"健康（くしゃみ時にお大事に）","n":"-heitは女性名詞"},"sein":{"w":"sein","pos":"動詞・所有冠詞","m":"〜である・いる・ある / [所有] 彼の・その","f":"ist / war / gewesen","n":"最重要の不規則動詞（完了助動詞にもなる）"},"haben":{"w":"haben","pos":"動詞","m":"持っている・ある","f":"hat / hatte / gehabt","n":"4格支配・完了形の助動詞"},"werden":{"w":"werden","pos":"動詞","m":"〜になる／(未来・受動助動詞)","f":"wird / wurde / geworden","n":"未来形・受動態・接続法II式(würde)に頻出"},"können":{"w":"können","pos":"動詞","m":"〜できる・〜かもしれない","f":"kann / konnte / gekonnt","n":"話法の助動詞"},"müssen":{"w":"müssen","pos":"動詞","m":"〜しなければならない","f":"muss / musste / gemusst","n":"話法の助動詞"},"wollen":{"w":"wollen","pos":"動詞","m":"〜したい・〜するつもりだ","f":"will / wollte / gewollt","n":"話法の助動詞"},"sollen":{"w":"sollen","pos":"動詞","m":"〜すべきだ・〜だそうだ","f":"soll / sollte / gesollt","n":"話法の助動詞"},"dürfen":{"w":"dürfen","pos":"動詞","m":"〜してもよい","f":"darf / durfte / gedurft","n":"話法の助動詞（nicht dürfen=〜してはいけない）"},"mögen":{"w":"mögen","pos":"動詞","m":"〜が好きだ／〜したい(möchte)","f":"mag / mochte / gemocht","n":"möchteは丁寧な「〜したい」"},"machen":{"w":"machen","pos":"動詞","m":"する・作る","f":"macht / machte / gemacht","n":"4格支配"},"gehen":{"w":"gehen","pos":"動詞","m":"行く・歩く・うまくいく","f":"geht / ging / gegangen","n":"完了助動詞はsein"},"kommen":{"w":"kommen","pos":"動詞","m":"来る・出身である","f":"kommt / kam / gekommen","n":"完了助動詞はsein"},"sehen":{"w":"sehen","pos":"動詞","m":"見る・会う","f":"sieht / sah / gesehen","n":"幹母音変化 e→ie"},"geben":{"w":"geben","pos":"動詞","m":"与える・渡す／es gibt(ある)","f":"gibt / gab / gegeben","n":"3格(人に)+4格(物を)"},"nehmen":{"w":"nehmen","pos":"動詞","m":"取る・受け取る・注文する","f":"nimmt / nahm / genommen","n":"幹母音変化 e→i"},"sagen":{"w":"sagen","pos":"動詞","m":"言う","f":"sagt / sagte / gesagt","n":"3格(人に)+4格(事を)"},"sprechen":{"w":"sprechen","pos":"動詞","m":"話す","f":"spricht / sprach / gesprochen","n":"幹母音変化 e→i"},"wissen":{"w":"wissen","pos":"動詞","m":"知っている（事実・情報）","f":"weiß / wusste / gewusst","n":"人・場所にはkennenを使う"},"kennen":{"w":"kennen","pos":"動詞","m":"知っている（人・場所・作品）","f":"kennt / kannte / gekannt","n":"4格支配"},"denken":{"w":"denken","pos":"動詞","m":"考える・思う","f":"denkt / dachte / gedacht","n":"denken an+4格=〜のことを思う"},"finden":{"w":"finden","pos":"動詞","m":"見つける・〜だと思う","f":"findet / fand / gefunden","n":"4格支配"},"bleiben":{"w":"bleiben","pos":"動詞","m":"とどまる・〜のままでいる","f":"bleibt / blieb / geblieben","n":"完了助動詞はsein"},"stehen":{"w":"stehen","pos":"動詞","m":"立っている・書いてある","f":"steht / stand / gestanden","n":""},"liegen":{"w":"liegen","pos":"動詞","m":"横たわっている・位置している","f":"liegt / lag / gelegen","n":""},"sitzen":{"w":"sitzen","pos":"動詞","m":"座っている","f":"sitzt / saß / gesessen","n":""},"stellen":{"w":"stellen","pos":"動詞","m":"立てて置く","f":"stellt / stellte / gestellt","n":"4格支配"},"legen":{"w":"legen","pos":"動詞","m":"横にして置く","f":"legt / legte / gelegt","n":"4格支配"},"setzen":{"w":"setzen","pos":"動詞","m":"座らせる・置く","f":"setzt / setzte / gesetzt","n":"sich setzen=座る"},"trinken":{"w":"trinken","pos":"動詞","m":"飲む","f":"trinkt / trank / getrunken","n":"4格支配"},"kochen":{"w":"kochen","pos":"動詞","m":"料理する・沸く","f":"kocht / kochte / gekocht","n":""},"kaufen":{"w":"kaufen","pos":"動詞","m":"買う","f":"kauft / kaufte / gekauft","n":"4格支配"},"verkaufen":{"w":"verkaufen","pos":"動詞","m":"売る","f":"verkauft / verkaufte / verkauft","n":"非分離動詞"},"bezahlen":{"w":"bezahlen","pos":"動詞","m":"支払う","f":"bezahlt / bezahlte / bezahlt","n":"非分離動詞"},"kosten":{"w":"kosten","pos":"動詞","m":"（値段が）かかる・味見する","f":"kostet / kostete / gekostet","n":""},"arbeiten":{"w":"arbeiten","pos":"動詞","m":"働く / [名複] 仕事(die Arbeiten)","f":"arbeitet / arbeitete / gearbeitet","n":""},"lernen":{"w":"lernen","pos":"動詞","m":"学ぶ・勉強する","f":"lernt / lernte / gelernt","n":"4格支配"},"studieren":{"w":"studieren","pos":"動詞","m":"（大学で）学ぶ・専攻する","f":"studiert / studierte / studiert","n":"-ieren動詞はge-なし"},"lesen":{"w":"lesen","pos":"動詞","m":"読む","f":"liest / las / gelesen","n":"幹母音変化 e→ie"},"schreiben":{"w":"schreiben","pos":"動詞","m":"書く","f":"schreibt / schrieb / geschrieben","n":""},"verstehen":{"w":"verstehen","pos":"動詞","m":"理解する・わかる","f":"versteht / verstand / verstanden","n":"非分離動詞"},"erklären":{"w":"erklären","pos":"動詞","m":"説明する","f":"erklärt / erklärte / erklärt","n":"3格(人に)+4格(事を)"},"fragen":{"w":"fragen","pos":"動詞","m":"尋ねる・質問する / [名複] 質問(die Fragen)","f":"fragt / fragte / gefragt","n":"4格(人に)"},"antworten":{"w":"antworten","pos":"動詞","m":"答える / [名複] 答え(die Antworten)","f":"antwortet / antwortete / geantwortet","n":"3格支配(人に)"},"helfen":{"w":"helfen","pos":"動詞","m":"助ける・手伝う","f":"hilft / half / geholfen","n":"3格支配（重要！）"},"danken":{"w":"danken","pos":"動詞","m":"感謝する","f":"dankt / dankte / gedankt","n":"3格支配（重要！）"},"gefallen":{"w":"gefallen","pos":"動詞","m":"気に入る・好まれる","f":"gefällt / gefiel / gefallen","n":"3格支配（Es gefällt mir=気に入った）"},"gehören":{"w":"gehören","pos":"動詞","m":"属する・〜のものだ","f":"gehört / gehörte / gehört","n":"3格支配"},"folgen":{"w":"folgen","pos":"動詞","m":"従う・ついて行く","f":"folgt / folgte / gefolgt","n":"3格支配・完了sein"},"glauben":{"w":"glauben","pos":"動詞","m":"信じる・思う","f":"glaubt / glaubte / geglaubt","n":"人=3格 / 事=4格"},"passen":{"w":"passen","pos":"動詞","m":"合う・ぴったりだ","f":"passt / passte / gepasst","n":"3格支配"},"wohnen":{"w":"wohnen","pos":"動詞","m":"住んでいる","f":"wohnt / wohnte / gewohnt","n":""},"lieben":{"w":"lieben","pos":"動詞","m":"愛する","f":"liebt / liebte / geliebt","n":"4格支配"},"hören":{"w":"hören","pos":"動詞","m":"聞く・聞こえる","f":"hört / hörte / gehört","n":"4格支配"},"fühlen":{"w":"fühlen","pos":"動詞","m":"感じる","f":"fühlt / fühlte / gefühlt","n":"sich fühlen=〜な気分だ"},"fahren":{"w":"fahren","pos":"動詞","m":"乗り物で行く・運転する","f":"fährt / fuhr / gefahren","n":"幹母音変化 a→ä"},"laufen":{"w":"laufen","pos":"動詞","m":"走る・歩く・稼働する","f":"läuft / lief / gelaufen","n":"幹母音変化 au→äu"},"fliegen":{"w":"fliegen","pos":"動詞","m":"飛ぶ・飛行機で行く","f":"fliegt / flog / geflogen","n":""},"reisen":{"w":"reisen","pos":"動詞","m":"旅行する / [名複] 旅行(die Reisen)","f":"reist / reiste / gereist","n":"完了sein"},"schlafen":{"w":"schlafen","pos":"動詞","m":"眠る","f":"schläft / schlief / geschlafen","n":"幹母音変化 a→ä"},"spielen":{"w":"spielen","pos":"動詞","m":"遊ぶ・演奏する・演じる","f":"spielt / spielte / gespielt","n":""},"singen":{"w":"singen","pos":"動詞","m":"歌う","f":"singt / sang / gesungen","n":""},"tanzen":{"w":"tanzen","pos":"動詞","m":"踊る","f":"tanzt / tanzte / getanzt","n":""},"lachen":{"w":"lachen","pos":"動詞","m":"笑う","f":"lacht / lachte / gelacht","n":""},"weinen":{"w":"weinen","pos":"動詞","m":"泣く","f":"weint / weinte / geweint","n":""},"brauchen":{"w":"brauchen","pos":"動詞","m":"必要とする","f":"braucht / brauchte / gebraucht","n":"4格支配"},"suchen":{"w":"suchen","pos":"動詞","m":"探す","f":"sucht / suchte / gesucht","n":"4格支配"},"warten":{"w":"warten","pos":"動詞","m":"待つ","f":"wartet / wartete / gewartet","n":"warten auf+4格=〜を待つ"},"hoffen":{"w":"hoffen","pos":"動詞","m":"望む・期待する","f":"hofft / hoffte / gehofft","n":"hoffen auf+4格"},"meinen":{"w":"meinen","pos":"所有冠詞・動詞","m":"私の(男性4格/複数3格) / [動] 思う・意味する","f":"meint / meinte / gemeint","n":"名詞の前なら所有冠詞「私の」、動詞なら meint / meinte / gemeint"},"zeigen":{"w":"zeigen","pos":"動詞","m":"見せる・示す","f":"zeigt / zeigte / gezeigt","n":"3格(人に)+4格(物を)"},"bringen":{"w":"bringen","pos":"動詞","m":"持ってくる・連れて行く","f":"bringt / brachte / gebracht","n":"混合変化動詞"},"tragen":{"w":"tragen","pos":"動詞","m":"運ぶ・身につけている","f":"trägt / trug / getragen","n":"幹母音変化 a→ä"},"halten":{"w":"halten","pos":"動詞","m":"保つ・止まる・〜と思う","f":"hält / hielt / gehalten","n":"halten für+4格=〜とみなす"},"lassen":{"w":"lassen","pos":"動詞","m":"〜させる・そのままにする","f":"lässt / ließ / gelassen","n":"使役・許容"},"beginnen":{"w":"beginnen","pos":"動詞","m":"始まる・始める","f":"beginnt / begann / begonnen","n":"非分離動詞"},"anfangen":{"w":"anfangen","pos":"動詞","m":"始める・始まる","f":"fängt an / fing an / angefangen","n":"分離動詞 (an|fangen)"},"aufhören":{"w":"aufhören","pos":"動詞","m":"やめる・終わる","f":"hört auf / hörte auf / aufgehört","n":"分離動詞 (auf|hören)"},"aufstehen":{"w":"aufstehen","pos":"動詞","m":"起きる・立ち上がる","f":"steht auf / stand auf / aufgestanden","n":"分離動詞・完了sein"},"einkaufen":{"w":"einkaufen","pos":"動詞","m":"買い物をする","f":"kauft ein / kaufte ein / eingekauft","n":"分離動詞 (ein|kaufen)"},"anrufen":{"w":"anrufen","pos":"動詞","m":"電話をかける","f":"ruft an / rief an / angerufen","n":"分離動詞・4格支配"},"mitkommen":{"w":"mitkommen","pos":"動詞","m":"一緒について来る","f":"kommt mit / kam mit / mitgekommen","n":"分離動詞・完了sein"},"aussehen":{"w":"aussehen","pos":"動詞","m":"〜のように見える","f":"sieht aus / sah aus / ausgesehen","n":"分離動詞"},"vorstellen":{"w":"vorstellen","pos":"動詞","m":"紹介する・想像する","f":"stellt vor / stellte vor / vorgestellt","n":"分離動詞"},"öffnen":{"w":"öffnen","pos":"動詞","m":"開ける・開く","f":"öffnet / öffnete / geöffnet","n":"4格支配"},"schließen":{"w":"schließen","pos":"動詞","m":"閉める・閉じる","f":"schließt / schloss / geschlossen","n":"4格支配"},"ziehen":{"w":"ziehen","pos":"動詞","m":"引く・引っ越す","f":"zieht / zog / gezogen","n":""},"fallen":{"w":"fallen","pos":"動詞","m":"落ちる・倒れる","f":"fällt / fiel / gefallen","n":"完了sein"},"verlieren":{"w":"verlieren","pos":"動詞","m":"失う・負ける","f":"verliert / verlor / verloren","n":"非分離動詞"},"gewinnen":{"w":"gewinnen","pos":"動詞","m":"勝つ・得る","f":"gewinnt / gewann / gewonnen","n":"非分離動詞"},"vergessen":{"w":"vergessen","pos":"動詞","m":"忘れる","f":"vergisst / vergaß / vergessen","n":"非分離動詞・幹母音変化"},"erinnern":{"w":"erinnern","pos":"動詞","m":"思い出させる / sich〜思い出す","f":"erinnert / erinnerte / erinnert","n":"sich erinnern an+4格"},"versuchen":{"w":"versuchen","pos":"動詞","m":"試みる・やってみる","f":"versucht / versuchte / versucht","n":"非分離動詞"},"entscheiden":{"w":"entscheiden","pos":"動詞","m":"決定する","f":"entscheidet / entschied / entschieden","n":"非分離動詞"},"erzählen":{"w":"erzählen","pos":"動詞","m":"語る・話す","f":"erzählt / erzählte / erzählt","n":"非分離動詞"},"bekommen":{"w":"bekommen","pos":"動詞","m":"受け取る・もらう","f":"bekommt / bekam / bekommen","n":"非分離動詞（becomeではない！）"},"bestellen":{"w":"bestellen","pos":"動詞","m":"注文する","f":"bestellt / bestellte / bestellt","n":"非分離動詞"},"besuchen":{"w":"besuchen","pos":"動詞","m":"訪問する・通う","f":"besucht / besuchte / besucht","n":"非分離動詞・4格支配"},"benutzen":{"w":"benutzen","pos":"動詞","m":"使う・利用する","f":"benutzt / benutzte / benutzt","n":"4格支配"},"bedeuten":{"w":"bedeuten","pos":"動詞","m":"意味する","f":"bedeutet / bedeutete / bedeutet","n":"非分離動詞"},"heißen":{"w":"heißen","pos":"動詞","m":"〜という名前だ・意味する","f":"heißt / hieß / geheißen","n":"Ich heiße..."},"freuen":{"w":"freuen","pos":"動詞","m":"喜ばせる / sich〜喜ぶ","f":"freut / freute / gefreut","n":"sich freuen auf(未来)/über(現在過去)"},"interessieren":{"w":"interessieren","pos":"動詞","m":"興味を持たせる","f":"interessiert / interessierte / interessiert","n":"sich interessieren für+4格"},"treffen":{"w":"treffen","pos":"動詞","m":"会う・当たる","f":"trifft / traf / getroffen","n":"幹母音変化 e→i"},"rufen":{"w":"rufen","pos":"動詞","m":"呼ぶ・叫ぶ","f":"ruft / rief / gerufen","n":""},"schenken":{"w":"schenken","pos":"動詞","m":"贈る・プレゼントする","f":"schenkt / schenkte / geschenkt","n":"3格(人に)+4格(物を)"},"schicken":{"w":"schicken","pos":"動詞","m":"送る","f":"schickt / schickte / geschickt","n":"3格(人に)+4格(物を)"},"leihen":{"w":"leihen","pos":"動詞","m":"貸す・借りる","f":"leiht / lieh / geliehen","n":""},"tun":{"w":"tun","pos":"動詞","m":"する・行う","f":"tut / tat / getan","n":"es tut mir leid=ごめんなさい"},"scheinen":{"w":"scheinen","pos":"動詞","m":"輝く・〜のように見える","f":"scheint / schien / geschienen","n":""},"fehlen":{"w":"fehlen","pos":"動詞","m":"欠けている・足りない","f":"fehlt / fehlte / gefehlt","n":"Du fehlst mir=あなたが恋しい"},"stimmen":{"w":"stimmen","pos":"動詞","m":"正しい・合っている","f":"stimmt / stimmte / gestimmt","n":"Das stimmt=その通り"},"dauern":{"w":"dauern","pos":"動詞","m":"（時間が）かかる・続く","f":"dauert / dauerte / gedauert","n":""},"regnen":{"w":"regnen","pos":"動詞","m":"雨が降る","f":"regnet / regnete / geregnet","n":"Es regnet"},"schneien":{"w":"schneien","pos":"動詞","m":"雪が降る","f":"schneit / schneite / geschneit","n":"Es schneit"},"sterben":{"w":"sterben","pos":"動詞","m":"死ぬ","f":"stirbt / starb / gestorben","n":"完了sein"},"wachsen":{"w":"wachsen","pos":"動詞","m":"成長する・育つ","f":"wächst / wuchs / gewachsen","n":"完了sein"},"der":{"w":"der","pos":"定冠詞","m":"その（男性1格 / 女性2・3格 / 複数2格）","n":"1格(男) / 2・3格(女) / 2格(複)"},"die":{"w":"die","pos":"定冠詞","m":"その（女性1・4格 / 複数1・4格）","n":"1・4格(女/複)"},"das":{"w":"das","pos":"定冠詞","m":"その（中性1・4格）","n":"1・4格(中)"},"den":{"w":"den","pos":"定冠詞","m":"その（男性4格 / 複数3格）","n":"4格(男) / 3格(複)"},"dem":{"w":"dem","pos":"定冠詞","m":"その（男性・中性3格）","n":"3格(男/中)"},"des":{"w":"des","pos":"定冠詞","m":"その（男性・中性2格）","n":"2格(男/中)"},"ein":{"w":"ein","pos":"不定冠詞","m":"ひとつの（男性1格 / 中性1・4格）","n":"1格(男) / 1・4格(中)"},"eine":{"w":"eine","pos":"不定冠詞","m":"ひとつの（女性1・4格）","n":"1・4格(女)"},"einen":{"w":"einen","pos":"不定冠詞","m":"ひとつの（男性4格）","n":"4格(男)"},"einem":{"w":"einem","pos":"不定冠詞","m":"ひとつの（男性・中性3格）","n":"3格(男/中)"},"einer":{"w":"einer","pos":"不定冠詞","m":"ひとつの（女性2・3格）","n":"2・3格(女)"},"eines":{"w":"eines","pos":"不定冠詞","m":"ひとつの（男性・中性2格）","n":"2格(男/中)"},"kein":{"w":"kein","pos":"否定冠詞","m":"〜ない（男性1格 / 中性1・4格）","n":"1格(男) / 1・4格(中)"},"keine":{"w":"keine","pos":"否定冠詞","m":"〜ない（女性・複数1・4格）","n":"1・4格(女/複)"},"keinen":{"w":"keinen","pos":"否定冠詞","m":"〜ない（男性4格 / 複数3格）","n":"4格(男) / 3格(複)"},"keinem":{"w":"keinem","pos":"否定冠詞","m":"〜ない（男性・中性3格）","n":"3格(男/中)"},"keiner":{"w":"keiner","pos":"否定冠詞","m":"〜ない（女性2・3格 / 複数2格）","n":"2・3格(女) / 2格(複)"},"dieser":{"w":"dieser","pos":"指示冠詞","m":"この（男性1格 / 女性2・3格 / 複数2格）","n":"1格(男) / 2・3格(女)"},"diese":{"w":"diese","pos":"指示冠詞","m":"この（女性・複数1・4格）","n":"1・4格(女/複)"},"dieses":{"w":"dieses","pos":"指示冠詞","m":"この（中性1・4格 / 男・中2格）","n":"1・4格(中) / 2格(男/中)"},"diesen":{"w":"diesen","pos":"指示冠詞","m":"この（男性4格 / 複数3格）","n":"4格(男) / 3格(複)"},"diesem":{"w":"diesem","pos":"指示冠詞","m":"この（男性・中性3格）","n":"3格(男/中)"},"jeder":{"w":"jeder","pos":"不定冠詞類","m":"すべての・毎〜（男性1格）","n":"1格(男)"},"jede":{"w":"jede","pos":"不定冠詞類","m":"すべての・毎〜（女性1・4格）","n":"1・4格(女)"},"jedes":{"w":"jedes","pos":"不定冠詞類","m":"すべての・毎〜（中性1・4格）","n":"1・4格(中)"},"jeden":{"w":"jeden","pos":"不定冠詞類","m":"すべての・毎〜（男性4格）","n":"4格(男)"},"jedem":{"w":"jedem","pos":"不定冠詞類","m":"すべての・毎〜（男性・中性3格）","n":"3格(男/中)"},"alle":{"w":"alle","pos":"代名詞・冠詞類","m":"すべての・みんな","n":"1・4格(複)"},"alles":{"w":"alles","pos":"代名詞","m":"すべてのこと・全部","n":"中性単数"},"viel":{"w":"viel","pos":"不定数詞","m":"たくさんの（不可算）","n":""},"viele":{"w":"viele","pos":"不定数詞","m":"たくさんの（可算複数）","n":"複数"},"wenig":{"w":"wenig","pos":"不定数詞","m":"少しの・少ない","n":""},"mehr":{"w":"mehr","pos":"比較級","m":"もっと多くの・さらに","n":"vielの比較級"},"am":{"w":"am","pos":"縮約形","m":"an + dem（〜のそばで／曜日・時間帯）","n":"3格支配"},"im":{"w":"im","pos":"縮約形","m":"in + dem（〜の中で／月・季節）","n":"3格支配"},"ins":{"w":"ins","pos":"縮約形","m":"in + das（〜の中へ）","n":"4格支配"},"zum":{"w":"zum","pos":"縮約形","m":"zu + dem（〜へ／〜のために）","n":"3格支配"},"zur":{"w":"zur","pos":"縮約形","m":"zu + der（〜へ／〜のために）","n":"3格支配"},"vom":{"w":"vom","pos":"縮約形","m":"von + dem（〜から／〜の）","n":"3格支配"},"beim":{"w":"beim","pos":"縮約形","m":"bei + dem（〜のところで／〜の際に）","n":"3格支配"},"ans":{"w":"ans","pos":"縮約形","m":"an + das（〜のそばへ）","n":"4格支配"},"aufs":{"w":"aufs","pos":"縮約形","m":"auf + das（〜の上へ）","n":"4格支配"},"fürs":{"w":"fürs","pos":"縮約形","m":"für + das（〜のために）","n":"4格支配"},"ich":{"w":"ich","pos":"人称代名詞","m":"私は","n":"1格（単数1人称）"},"mich":{"w":"mich","pos":"人称代名詞","m":"私を","n":"4格（単数1人称）"},"mir":{"w":"mir","pos":"人称代名詞","m":"私に","n":"3格（単数1人称）"},"du":{"w":"du","pos":"人称代名詞","m":"君は・あなたは（親称）","n":"1格（単数2人称）"},"dich":{"w":"dich","pos":"人称代名詞","m":"君を","n":"4格（単数2人称）"},"dir":{"w":"dir","pos":"人称代名詞","m":"君に","n":"3格（単数2人称）"},"er":{"w":"er","pos":"人称代名詞","m":"彼は・それは（男性）","n":"1格（単数3人称男）"},"ihn":{"w":"ihn","pos":"人称代名詞","m":"彼を・それを（男性）","n":"4格（単数3人称男）"},"ihm":{"w":"ihm","pos":"人称代名詞","m":"彼に・それに（男・中）","n":"3格（単数3人称男/中）"},"sie":{"w":"sie","pos":"人称代名詞","m":"彼女は(1/4格)／彼らは(1/4格)／あなた(Sie)","n":"1・4格（文頭大文字Sie=敬称）"},"ihr":{"w":"ihr","pos":"人称代名詞・所有","m":"彼女に(3格)／君たちは(1格)／彼女の・彼らの","n":"3格(女) / 1格(2人称複) / 所有"},"es":{"w":"es","pos":"人称代名詞","m":"それは（中性・形式主語）","n":"1・4格（単数3人称中）"},"wir":{"w":"wir","pos":"人称代名詞","m":"私たちは","n":"1格（複数1人称）"},"uns":{"w":"uns","pos":"人称代名詞","m":"私たちを・私たちに","n":"3・4格（複数1人称）"},"euch":{"w":"euch","pos":"人称代名詞","m":"君たちを・君たちに","n":"3・4格（複数2人称）"},"ihnen":{"w":"ihnen","pos":"人称代名詞","m":"彼らに／あなた(方)に(Ihnen)","n":"3格（複数3人称 / 敬称）"},"sich":{"w":"sich","pos":"再帰代名詞","m":"自分自身を・自分に","n":"3・4格（3人称・Sie）"},"man":{"w":"man","pos":"不定代名詞","m":"人は・一般に（英語のone/people）","n":"1格のみ（動詞は3人称単数）"},"jemand":{"w":"jemand","pos":"不定代名詞","m":"誰か","n":"1格"},"niemand":{"w":"niemand","pos":"不定代名詞","m":"誰も〜ない","n":"1格"},"etwas":{"w":"etwas","pos":"不定代名詞","m":"何か・少し","n":""},"nichts":{"w":"nichts","pos":"不定代名詞","m":"何も〜ない","n":""},"mein":{"w":"mein","pos":"所有冠詞","m":"私の","n":"1格(男) / 1・4格(中)"},"meine":{"w":"meine","pos":"所有冠詞","m":"私の","n":"1・4格(女/複)"},"meinem":{"w":"meinem","pos":"所有冠詞","m":"私の","n":"3格(男/中)"},"meiner":{"w":"meiner","pos":"所有冠詞","m":"私の","n":"2・3格(女) / 2格(複)"},"dein":{"w":"dein","pos":"所有冠詞","m":"君の","n":"1格(男) / 1・4格(中)"},"deine":{"w":"deine","pos":"所有冠詞","m":"君の","n":"1・4格(女/複)"},"deinen":{"w":"deinen","pos":"所有冠詞","m":"君の","n":"4格(男) / 3格(複)"},"deinem":{"w":"deinem","pos":"所有冠詞","m":"君の","n":"3格(男/中)"},"seine":{"w":"seine","pos":"所有冠詞","m":"彼の・その","n":"1・4格(女/複)"},"seinen":{"w":"seinen","pos":"所有冠詞","m":"彼の・その","n":"4格(男) / 3格(複)"},"seinem":{"w":"seinem","pos":"所有冠詞","m":"彼の・その","n":"3格(男/中)"},"ihre":{"w":"ihre","pos":"所有冠詞","m":"彼女の・彼らの・あなたの(Ihre)","n":"1・4格(女/複)"},"unser":{"w":"unser","pos":"所有冠詞","m":"私たちの","n":"1格(男) / 1・4格(中)"},"unsere":{"w":"unsere","pos":"所有冠詞","m":"私たちの","n":"1・4格(女/複)"},"euer":{"w":"euer","pos":"所有冠詞","m":"君たちの","n":"1格(男) / 1・4格(中)"},"für":{"w":"für","pos":"前置詞","m":"〜のために・〜にとって・〜の間","n":"4格支配"},"durch":{"w":"durch","pos":"前置詞","m":"〜を通って・〜によって","n":"4格支配"},"gegen":{"w":"gegen","pos":"前置詞","m":"〜に反対して・〜頃に・〜にぶつかって","n":"4格支配"},"ohne":{"w":"ohne","pos":"前置詞","m":"〜なしで","n":"4格支配"},"um":{"w":"um","pos":"前置詞","m":"〜の周りに・（時刻）〜時に","n":"4格支配"},"bis":{"w":"bis","pos":"前置詞","m":"〜まで","n":"4格支配"},"aus":{"w":"aus","pos":"前置詞","m":"〜から（出身・内部から外）・〜製","n":"3格支配"},"bei":{"w":"bei","pos":"前置詞","m":"〜のそばで・〜のところで・〜の際に","n":"3格支配"},"mit":{"w":"mit","pos":"前置詞","m":"〜と一緒に・〜を使って（手段）","n":"3格支配"},"nach":{"w":"nach","pos":"前置詞","m":"〜の後で・〜へ（地名/国名）・〜によると","n":"3格支配"},"seit":{"w":"seit","pos":"前置詞","m":"〜以来・〜前から","n":"3格支配"},"von":{"w":"von","pos":"前置詞","m":"〜から・〜の・〜によって（受動）","n":"3格支配"},"zu":{"w":"zu","pos":"前置詞","m":"〜へ・〜のもとへ・〜すぎる（副詞）","n":"3格支配"},"gegenüber":{"w":"gegenüber","pos":"前置詞","m":"〜の向かいに・〜に対して","n":"3格支配"},"außer":{"w":"außer","pos":"前置詞","m":"〜を除いて","n":"3格支配"},"in":{"w":"in","pos":"前置詞","m":"〜の中に(3格) / 〜の中へ(4格)","n":"3・4格支配（静=3/動=4）"},"an":{"w":"an","pos":"前置詞","m":"〜のそばに・接触して(3格) / そこへ(4格)","n":"3・4格支配（静=3/動=4）"},"auf":{"w":"auf","pos":"前置詞","m":"〜の上に(3格) / 〜の上へ(4格)","n":"3・4格支配（静=3/動=4）"},"über":{"w":"über","pos":"前置詞","m":"〜の上方に・〜について(4格)","n":"3・4格支配（話題は4格）"},"unter":{"w":"unter","pos":"前置詞","m":"〜の下に(3格) / 〜の下へ(4格)","n":"3・4格支配"},"vor":{"w":"vor","pos":"前置詞","m":"〜の前に・〜前に(時間=3格)","n":"3・4格支配"},"hinter":{"w":"hinter","pos":"前置詞","m":"〜の後ろに(3格) / 〜の後ろへ(4格)","n":"3・4格支配"},"neben":{"w":"neben","pos":"前置詞","m":"〜の隣に(3格) / 〜の隣へ(4格)","n":"3・4格支配"},"zwischen":{"w":"zwischen","pos":"前置詞","m":"〜の間に(3格) / 〜の間へ(4格)","n":"3・4格支配"},"wegen":{"w":"wegen","pos":"前置詞","m":"〜のために・〜のせいで","n":"2格支配（口語3格）"},"trotz":{"w":"trotz","pos":"前置詞","m":"〜にもかかわらず","n":"2格支配"},"während":{"w":"während","pos":"前置詞・接続詞","m":"〜の間に（2格前置詞 / 従属接続詞）","n":"前置詞は2格支配、接続詞は副文（動詞が文末）"},"statt":{"w":"statt","pos":"前置詞","m":"〜の代わりに","n":"2格支配"},"anstatt":{"w":"anstatt","pos":"前置詞","m":"〜の代わりに","n":"2格支配"},"und":{"w":"und","pos":"接続詞","m":"そして・〜と","n":"並列（語順変わらず）"},"oder":{"w":"oder","pos":"接続詞","m":"または・あるいは","n":"並列（語順変わらず）"},"aber":{"w":"aber","pos":"接続詞","m":"しかし・でも","n":"並列（語順変わらず）"},"denn":{"w":"denn","pos":"接続詞","m":"なぜなら〜だから","n":"並列（語順変わらず）"},"sondern":{"w":"sondern","pos":"接続詞","m":"〜ではなくむしろ","n":"並列（否定文の後ろ）"},"dass":{"w":"dass","pos":"従属接続詞","m":"〜ということ","n":"副文（定動詞が文末へ）"},"weil":{"w":"weil","pos":"従属接続詞","m":"なぜなら〜なので","n":"副文（定動詞が文末へ）"},"wenn":{"w":"wenn","pos":"従属接続詞","m":"もし〜なら／〜するとき（いつも・未来）","n":"副文（定動詞が文末へ）"},"als":{"w":"als","pos":"従属接続詞","m":"〜したとき（過去1回）／〜より（比較）／〜として","n":"副文（定動詞が文末へ）"},"ob":{"w":"ob","pos":"従属接続詞","m":"〜かどうか","n":"副文（定動詞が文末へ）"},"obwohl":{"w":"obwohl","pos":"従属接続詞","m":"〜にもかかわらず","n":"副文（定動詞が文末へ）"},"damit":{"w":"damit","pos":"従属接続詞","m":"〜するために","n":"副文（定動詞が文末へ）"},"bevor":{"w":"bevor","pos":"従属接続詞","m":"〜する前に","n":"副文（定動詞が文末へ）"},"nachdem":{"w":"nachdem","pos":"従属接続詞","m":"〜した後で","n":"副文（定動詞が文末へ）"},"seitdem":{"w":"seitdem","pos":"従属接続詞","m":"〜して以来","n":"副文（定動詞が文末へ）"},"solange":{"w":"solange","pos":"従属接続詞","m":"〜する限り","n":"副文（定動詞が文末へ）"},"was":{"w":"was","pos":"疑問詞","m":"何（を・が）","n":""},"wer":{"w":"wer","pos":"疑問詞","m":"誰が","n":"1格"},"wen":{"w":"wen","pos":"疑問詞","m":"誰を","n":"4格"},"wem":{"w":"wem","pos":"疑問詞","m":"誰に","n":"3格"},"wessen":{"w":"wessen","pos":"疑問詞","m":"誰の","n":"2格"},"wo":{"w":"wo","pos":"疑問詞","m":"どこで・どこに","n":""},"wohin":{"w":"wohin","pos":"疑問詞","m":"どこへ","n":""},"woher":{"w":"woher","pos":"疑問詞","m":"どこから","n":""},"wann":{"w":"wann","pos":"疑問詞","m":"いつ","n":""},"wie":{"w":"wie","pos":"疑問詞","m":"どのように・どれくらい","n":""},"warum":{"w":"warum","pos":"疑問詞","m":"なぜ・どうして","n":""},"wieso":{"w":"wieso","pos":"疑問詞","m":"どうして","n":""},"welcher":{"w":"welcher","pos":"疑問詞","m":"どの（男性1格）","n":"1格(男)"},"welche":{"w":"welche","pos":"疑問詞","m":"どの（女性・複数1・4格）","n":"1・4格(女/複)"},"welches":{"w":"welches","pos":"疑問詞","m":"どの（中性1・4格）","n":"1・4格(中)"},"gut":{"w":"gut","pos":"形容詞・副詞","m":"良い・うまく","n":"比較: besser / am besten"},"besser":{"w":"besser","pos":"形容詞(比較級)","m":"より良い","n":"gutの比較級"},"besten":{"w":"besten","pos":"形容詞(最上級)","m":"最も良い（am besten）","n":"gutの最上級"},"schlecht":{"w":"schlecht","pos":"形容詞","m":"悪い・まずい","n":""},"groß":{"w":"groß","pos":"形容詞","m":"大きい・背が高い","n":"比較: größer / am größten"},"klein":{"w":"klein","pos":"形容詞","m":"小さい・背が低い","n":""},"neu":{"w":"neu","pos":"形容詞","m":"新しい","n":""},"alt":{"w":"alt","pos":"形容詞","m":"古い・年老いた","n":"比較: älter / am ältesten"},"jung":{"w":"jung","pos":"形容詞","m":"若い","n":"比較: jünger / am jüngsten"},"schön":{"w":"schön","pos":"形容詞","m":"美しい・素敵な","n":""},"hässlich":{"w":"hässlich","pos":"形容詞","m":"醜い","n":""},"lang":{"w":"lang","pos":"形容詞","m":"長い","n":"比較: länger"},"kurz":{"w":"kurz","pos":"形容詞","m":"短い","n":"比較: kürzer"},"hoch":{"w":"hoch","pos":"形容詞","m":"高い","n":"語尾変化でh脱落(hohe)・比較: höher"},"tief":{"w":"tief","pos":"形容詞","m":"深い・低い","n":""},"schnell":{"w":"schnell","pos":"形容詞・副詞","m":"速い・早く","n":""},"langsam":{"w":"langsam","pos":"形容詞・副詞","m":"遅い・ゆっくり","n":""},"früh":{"w":"früh","pos":"形容詞・副詞","m":"早い（時間）","n":""},"spät":{"w":"spät","pos":"形容詞・副詞","m":"遅い（時間）","n":""},"warm":{"w":"warm","pos":"形容詞","m":"暖かい","n":"比較: wärmer"},"kalt":{"w":"kalt","pos":"形容詞","m":"寒い・冷たい","n":"比較: kälter"},"heiß":{"w":"heiß","pos":"形容詞","m":"暑い・熱い","n":""},"kühl":{"w":"kühl","pos":"形容詞","m":"涼しい","n":""},"hell":{"w":"hell","pos":"形容詞","m":"明るい","n":""},"dunkel":{"w":"dunkel","pos":"形容詞","m":"暗い","n":""},"laut":{"w":"laut","pos":"形容詞","m":"うるさい・大きい（音）","n":""},"leise":{"w":"leise","pos":"形容詞","m":"静かな・小さい（音）","n":""},"ruhig":{"w":"ruhig","pos":"形容詞","m":"落ち着いた・静かな","n":""},"stark":{"w":"stark","pos":"形容詞","m":"強い","n":"比較: stärker"},"schwach":{"w":"schwach","pos":"形容詞","m":"弱い","n":"比較: schwächer"},"schwer":{"w":"schwer","pos":"形容詞","m":"重い・難しい","n":""},"leicht":{"w":"leicht","pos":"形容詞","m":"軽い・簡単な","n":""},"einfach":{"w":"einfach","pos":"形容詞・副詞","m":"簡単な・ただ単に","n":""},"schwierig":{"w":"schwierig","pos":"形容詞","m":"難しい・困難な","n":""},"wichtig":{"w":"wichtig","pos":"形容詞","m":"重要な・大切な","n":""},"richtig":{"w":"richtig","pos":"形容詞","m":"正しい・本当の","n":""},"falsch":{"w":"falsch","pos":"形容詞","m":"間違った・偽の","n":""},"wahr":{"w":"wahr","pos":"形容詞","m":"真実の・本当の","n":""},"möglich":{"w":"möglich","pos":"形容詞","m":"可能な","n":""},"unmöglich":{"w":"unmöglich","pos":"形容詞","m":"不可能な","n":""},"nötig":{"w":"nötig","pos":"形容詞","m":"必要な","n":""},"notwendig":{"w":"notwendig","pos":"形容詞","m":"必要不可欠な","n":""},"fertig":{"w":"fertig","pos":"形容詞","m":"終わった・準備ができた","n":""},"frei":{"w":"frei","pos":"形容詞","m":"自由な・空いている・無料の","n":""},"voll":{"w":"voll","pos":"形容詞","m":"いっぱいの・満員の","n":""},"leer":{"w":"leer","pos":"形容詞","m":"空の","n":""},"teuer":{"w":"teuer","pos":"形容詞","m":"高価な","n":"語尾変化: teure"},"billig":{"w":"billig","pos":"形容詞","m":"安い","n":""},"günstig":{"w":"günstig","pos":"形容詞","m":"手頃な・好都合な","n":""},"reich":{"w":"reich","pos":"形容詞","m":"裕福な・豊かな","n":""},"arm":{"w":"arm","pos":"形容詞","m":"貧しい・かわいそうな","n":""},"gesund":{"w":"gesund","pos":"形容詞","m":"健康な","n":""},"krank":{"w":"krank","pos":"形容詞","m":"病気の","n":""},"müde":{"w":"müde","pos":"形容詞","m":"疲れた・眠い","n":""},"wach":{"w":"wach","pos":"形容詞","m":"目が覚めている","n":""},"glücklich":{"w":"glücklich","pos":"形容詞","m":"幸せな・幸運な","n":""},"traurig":{"w":"traurig","pos":"形容詞","m":"悲しい","n":""},"froh":{"w":"froh","pos":"形容詞","m":"嬉しい・ほっとした","n":""},"nett":{"w":"nett","pos":"形容詞","m":"親切な・感じの良い","n":""},"freundlich":{"w":"freundlich","pos":"形容詞","m":"友好的な・親切な","n":""},"lieb":{"w":"lieb","pos":"形容詞","m":"親愛なる・優しい","n":""},"klug":{"w":"klug","pos":"形容詞","m":"賢い","n":""},"dumm":{"w":"dumm","pos":"形容詞","m":"愚かな・ばかな","n":""},"interessant":{"w":"interessant","pos":"形容詞","m":"面白い・興味深い","n":""},"langweilig":{"w":"langweilig","pos":"形容詞","m":"退屈な","n":""},"lustig":{"w":"lustig","pos":"形容詞","m":"おかしい・楽しい","n":""},"lecker":{"w":"lecker","pos":"形容詞","m":"美味しい","n":""},"süß":{"w":"süß","pos":"形容詞","m":"甘い・かわいい","n":""},"sauer":{"w":"sauer","pos":"形容詞","m":"酸っぱい・怒っている","n":""},"frisch":{"w":"frisch","pos":"形容詞","m":"新鮮な・爽やかな","n":""},"sauber":{"w":"sauber","pos":"形容詞","m":"清潔な・きれいな","n":""},"schmutzig":{"w":"schmutzig","pos":"形容詞","m":"汚い","n":""},"nah":{"w":"nah","pos":"形容詞","m":"近い","n":"比較: näher / am nächsten"},"weit":{"w":"weit","pos":"形容詞","m":"遠い・広い","n":""},"bekannt":{"w":"bekannt","pos":"形容詞","m":"有名な・知られた","n":""},"berühmt":{"w":"berühmt","pos":"形容詞","m":"有名な","n":""},"rot":{"w":"rot","pos":"形容詞","m":"赤い","n":""},"blau":{"w":"blau","pos":"形容詞","m":"青い","n":""},"grün":{"w":"grün","pos":"形容詞","m":"緑の","n":""},"gelb":{"w":"gelb","pos":"形容詞","m":"黄色い","n":""},"schwarz":{"w":"schwarz","pos":"形容詞","m":"黒い","n":""},"weiß":{"w":"weiß","pos":"形容詞・動詞","m":"白い／知っている(wissen)","n":""},"grau":{"w":"grau","pos":"形容詞","m":"灰色の","n":""},"braun":{"w":"braun","pos":"形容詞","m":"茶色の","n":""},"ganz":{"w":"ganz","pos":"形容詞・副詞","m":"全体の・とても・完全に","n":""},"eigen":{"w":"eigen","pos":"形容詞","m":"自分自身の・固有の","n":""},"ander":{"w":"ander","pos":"形容詞","m":"他の・別の","n":"andere / anderen など"},"andere":{"w":"andere","pos":"形容詞","m":"他の・別の","n":""},"gleich":{"w":"gleich","pos":"形容詞・副詞","m":"同じ・すぐにもうすぐ","n":""},"ähnlich":{"w":"ähnlich","pos":"形容詞","m":"似ている","n":"3格支配"},"verschieden":{"w":"verschieden","pos":"形容詞","m":"さまざまな・異なる","n":""},"besonders":{"w":"besonders","pos":"副詞","m":"特に・とりわけ","n":""},"genau":{"w":"genau","pos":"形容詞・副詞","m":"正確な・まさにその通り","n":""},"wirklich":{"w":"wirklich","pos":"形容詞・副詞","m":"本当に・実際の","n":""},"eigentlich":{"w":"eigentlich","pos":"副詞","m":"実は・本来は","n":""},"vielleicht":{"w":"vielleicht","pos":"副詞","m":"たぶん・もしかすると","n":""},"wahrscheinlich":{"w":"wahrscheinlich","pos":"副詞","m":"おそらく","n":""},"sicher":{"w":"sicher","pos":"形容詞・副詞","m":"安全な・確実な・きっと","n":""},"natürlich":{"w":"natürlich","pos":"形容詞・副詞","m":"自然の・もちろん","n":""},"selbstverständlich":{"w":"selbstverständlich","pos":"副詞","m":"もちろん・当然","n":""},"leider":{"w":"leider","pos":"副詞","m":"残念ながら・あいにく","n":""},"hoffentlich":{"w":"hoffentlich","pos":"副詞","m":"願わくば・〜だといいのだが","n":""},"endlich":{"w":"endlich","pos":"副詞","m":"ついに・やっと","n":""},"plötzlich":{"w":"plötzlich","pos":"副詞","m":"突然","n":""},"sofort":{"w":"sofort","pos":"副詞","m":"すぐに・直ちに","n":""},"bald":{"w":"bald","pos":"副詞","m":"もうすぐ・まもなく","n":""},"jetzt":{"w":"jetzt","pos":"副詞","m":"今","n":""},"gerade":{"w":"gerade","pos":"副詞","m":"ちょうど今・まっすぐ","n":""},"heute":{"w":"heute","pos":"副詞","m":"今日","n":""},"gestern":{"w":"gestern","pos":"副詞","m":"昨日","n":""},"vorgestern":{"w":"vorgestern","pos":"副詞","m":"一昨日","n":""},"übermorgen":{"w":"übermorgen","pos":"副詞","m":"明後日","n":""},"immer":{"w":"immer","pos":"副詞","m":"いつも・常に","n":""},"oft":{"w":"oft","pos":"副詞","m":"しばしば・よく","n":""},"manchmal":{"w":"manchmal","pos":"副詞","m":"ときどき","n":""},"selten":{"w":"selten","pos":"副詞","m":"めったに〜ない","n":""},"nie":{"w":"nie","pos":"副詞","m":"一度も〜ない・決して〜ない","n":""},"niemals":{"w":"niemals","pos":"副詞","m":"決して〜ない","n":""},"schon":{"w":"schon","pos":"副詞","m":"すでに・もう","n":""},"noch":{"w":"noch","pos":"副詞","m":"まだ・さらに","n":"noch nicht=まだ〜ない"},"wieder":{"w":"wieder","pos":"副詞","m":"再び・また","n":""},"weiter":{"w":"weiter","pos":"副詞","m":"さらに・続けて","n":""},"zuerst":{"w":"zuerst","pos":"副詞","m":"最初に・まず","n":""},"dann":{"w":"dann","pos":"副詞","m":"それから・そのとき","n":""},"danach":{"w":"danach","pos":"副詞","m":"その後で","n":""},"vorher":{"w":"vorher","pos":"副詞","m":"その前に","n":""},"später":{"w":"später","pos":"副詞","m":"後で","n":""},"hier":{"w":"hier","pos":"副詞","m":"ここで・ここに","n":""},"dort":{"w":"dort","pos":"副詞","m":"あそこで・そこに","n":""},"da":{"w":"da","pos":"副詞・接続詞","m":"そこに・ここに／〜なので(接続詞)","n":""},"oben":{"w":"oben","pos":"副詞","m":"上に","n":""},"unten":{"w":"unten","pos":"副詞","m":"下に","n":""},"links":{"w":"links","pos":"副詞","m":"左に","n":""},"rechts":{"w":"rechts","pos":"副詞","m":"右に","n":""},"vorn":{"w":"vorn","pos":"副詞","m":"前に","n":""},"hinten":{"w":"hinten","pos":"副詞","m":"後ろに","n":""},"drinnen":{"w":"drinnen","pos":"副詞","m":"中に・屋内に","n":""},"draußen":{"w":"draußen","pos":"副詞","m":"外に・屋外に","n":""},"überall":{"w":"überall","pos":"副詞","m":"至る所に","n":""},"nirgends":{"w":"nirgends","pos":"副詞","m":"どこにも〜ない","n":""},"zusammen":{"w":"zusammen","pos":"副詞","m":"一緒に","n":""},"allein":{"w":"allein","pos":"副詞","m":"ひとりで","n":""},"sehr":{"w":"sehr","pos":"副詞","m":"とても・非常に","n":""},"so":{"w":"so","pos":"副詞","m":"そんなに・そのように","n":""},"auch":{"w":"auch","pos":"副詞","m":"〜もまた","n":""},"nur":{"w":"nur","pos":"副詞","m":"ただ〜だけ","n":""},"erst":{"w":"erst","pos":"副詞","m":"やっと・〜になって初めて・まだ〜しか","n":""},"sogar":{"w":"sogar","pos":"副詞","m":"〜さえ","n":""},"etwa":{"w":"etwa","pos":"副詞","m":"およそ・約","n":""},"ungefähr":{"w":"ungefähr","pos":"副詞","m":"およそ・だいたい","n":""},"fast":{"w":"fast","pos":"副詞","m":"ほとんど・危うく","n":""},"kaum":{"w":"kaum","pos":"副詞","m":"ほとんど〜ない","n":""},"gar":{"w":"gar","pos":"副詞","m":"まったく（gar nicht=まったく〜ない）","n":""},"überhaupt":{"w":"überhaupt","pos":"副詞","m":"そもそも・まったく","n":""},"gern":{"w":"gern","pos":"副詞","m":"喜んで・好んで（動詞＋gern=〜するのが好き）","n":"gerneも同義"},"gerne":{"w":"gerne","pos":"副詞","m":"喜んで・好んで","n":""},"lieber":{"w":"lieber","pos":"副詞(比較級)","m":"むしろ・より好んで","n":"gernの比較級"},"nicht":{"w":"nicht","pos":"否定副詞","m":"〜ない","n":""},"ja":{"w":"ja","pos":"応答・心態詞","m":"はい／〜だよね(心態詞)","n":""},"nein":{"w":"nein","pos":"応答詞","m":"いいえ","n":""},"doch":{"w":"doch","pos":"応答・心態詞","m":"いや〜だよ(否定疑問への肯定)／〜じゃないか","n":""},"mal":{"w":"mal","pos":"心態詞・副詞","m":"ちょっと・〜回","n":""},"halt":{"w":"halt","pos":"心態詞","m":"まあ・つまり","n":""},"eben":{"w":"eben","pos":"心態詞・副詞","m":"まさに・ちょうど今","n":""},"deshalb":{"w":"deshalb","pos":"接続副詞","m":"それゆえ・だから","n":"倒置（直後に動詞）"},"deswegen":{"w":"deswegen","pos":"接続副詞","m":"そのため・だから","n":"倒置（直後に動詞）"},"darum":{"w":"darum","pos":"接続副詞","m":"だから","n":"倒置（直後に動詞）"},"trotzdem":{"w":"trotzdem","pos":"接続副詞","m":"それにもかかわらず","n":"倒置（直後に動詞）"},"sonst":{"w":"sonst","pos":"接続副詞","m":"さもなければ・普段は","n":"倒置（直後に動詞）"},"außerdem":{"w":"außerdem","pos":"接続副詞","m":"そのうえ・さらに","n":"倒置（直後に動詞）"},"also":{"w":"also","pos":"接続副詞","m":"つまり・では","n":""},"hallo":{"w":"hallo","pos":"挨拶","m":"こんにちは・やあ","n":""},"tschüss":{"w":"tschüss","pos":"挨拶","m":"じゃあね・バイバイ","n":""},"danke":{"w":"danke","pos":"挨拶","m":"ありがとう","n":""},"bitte":{"w":"bitte","pos":"挨拶","m":"どうぞ・お願いします・どういたしまして","n":""},"entschuldigung":{"w":"entschuldigung","pos":"挨拶・名詞","m":"すみません・失礼します","n":"die Entschuldigung"},"null":{"w":"null","pos":"数詞","m":"0","n":""},"eins":{"w":"eins","pos":"数詞","m":"1","n":""},"zwei":{"w":"zwei","pos":"数詞","m":"2","n":""},"drei":{"w":"drei","pos":"数詞","m":"3","n":""},"vier":{"w":"vier","pos":"数詞","m":"4","n":""},"fünf":{"w":"fünf","pos":"数詞","m":"5","n":""},"sechs":{"w":"sechs","pos":"数詞","m":"6","n":""},"sieben":{"w":"sieben","pos":"数詞","m":"7","n":""},"acht":{"w":"acht","pos":"数詞","m":"8","n":""},"neun":{"w":"neun","pos":"数詞","m":"9","n":""},"zehn":{"w":"zehn","pos":"数詞","m":"10","n":""},"elf":{"w":"elf","pos":"数詞","m":"11","n":""},"zwölf":{"w":"zwölf","pos":"数詞","m":"12","n":""},"zwanzig":{"w":"zwanzig","pos":"数詞","m":"20","n":""},"hundert":{"w":"hundert","pos":"数詞","m":"100","n":""},"tausend":{"w":"tausend","pos":"数詞","m":"1000","n":""},"erste":{"w":"erste","pos":"序数","m":"第1の・最初の","n":""},"zweite":{"w":"zweite","pos":"序数","m":"第2の","n":""},"dritte":{"w":"dritte","pos":"序数","m":"第3の","n":""},"letzte":{"w":"letzte","pos":"形容詞","m":"最後の・この前の","n":""},"nächste":{"w":"nächste","pos":"形容詞","m":"次の・一番近い","n":""}};
+  const CONJ = {"äpfel":{"base":"apfel","tag":"Apfel の複数形 (die Äpfel)"},"kaffees":{"base":"kaffee","tag":"Kaffee の複数形 (die Kaffees)"},"tees":{"base":"tee","tag":"Tee の複数形 (die Tees)"},"biere":{"base":"bier","tag":"Bier の複数形 (die Biere)"},"weine":{"base":"wein","tag":"Wein の複数形 (die Weine)"},"säfte":{"base":"saft","tag":"Saft の複数形 (die Säfte)"},"brote":{"base":"brot","tag":"Brot の複数形 (die Brote)"},"eier":{"base":"ei","tag":"Ei の複数形 (die Eier)"},"fische":{"base":"fisch","tag":"Fisch の複数形 (die Fische)"},"salate":{"base":"salat","tag":"Salat の複数形 (die Salate)"},"suppen":{"base":"suppe","tag":"Suppe の複数形 (die Suppen)"},"salze":{"base":"salz","tag":"Salz の複数形 (die Salze)"},"frühstücke":{"base":"frühstück","tag":"Frühstück の複数形 (die Frühstücke)"},"restaurants":{"base":"restaurant","tag":"Restaurant の複数形 (die Restaurants)"},"cafés":{"base":"café","tag":"Café の複数形 (die Cafés)"},"rechnungen":{"base":"rechnung","tag":"Rechnung の複数形 (die Rechnungen)"},"speisekarten":{"base":"speisekarte","tag":"Speisekarte の複数形 (die Speisekarten)"},"tische":{"base":"tisch","tag":"Tisch の複数形 (die Tische)"},"stühle":{"base":"stuhl","tag":"Stuhl の複数形 (die Stühle)"},"betten":{"base":"bett","tag":"Bett の複数形 (die Betten)"},"türen":{"base":"tür","tag":"Tür の複数形 (die Türen)"},"küchen":{"base":"küche","tag":"Küche の複数形 (die Küchen)"},"bäder":{"base":"bad","tag":"Bad の複数形 (die Bäder)"},"wohnungen":{"base":"wohnung","tag":"Wohnung の複数形 (die Wohnungen)"},"häuser":{"base":"haus","tag":"Haus の複数形 (die Häuser)"},"gärten":{"base":"garten","tag":"Garten の複数形 (die Gärten)"},"lampen":{"base":"lampe","tag":"Lampe の複数形 (die Lampen)"},"bücher":{"base":"buch","tag":"Buch の複数形 (die Bücher)"},"zeitungen":{"base":"zeitung","tag":"Zeitung の複数形 (die Zeitungen)"},"briefe":{"base":"brief","tag":"Brief の複数形 (die Briefe)"},"sätze":{"base":"satz","tag":"Satz の複数形 (die Sätze)"},"sprachen":{"base":"sprache","tag":"Sprache の複数形 (die Sprachen)"},"namen":{"base":"name","tag":"Name の複数形 (die Namen)"},"nummern":{"base":"nummer","tag":"Nummer の複数形 (die Nummern)"},"adressen":{"base":"adresse","tag":"Adresse の複数形 (die Adressen)"},"handys":{"base":"handy","tag":"Handy の複数形 (die Handys)"},"telefone":{"base":"telefon","tag":"Telefon の複数形 (die Telefone)"},"fotos":{"base":"foto","tag":"Foto の複数形 (die Fotos)"},"bilder":{"base":"bild","tag":"Bild の複数形 (die Bilder)"},"filme":{"base":"film","tag":"Film の複数形 (die Filme)"},"lieder":{"base":"lied","tag":"Lied の複数形 (die Lieder)"},"spiele":{"base":"spiel","tag":"Spiel の複数形 (die Spiele)"},"künste":{"base":"kunst","tag":"Kunst の複数形 (die Künste)"},"geschichten":{"base":"geschichte","tag":"Geschichte の複数形 (die Geschichten)"},"kulturen":{"base":"kultur","tag":"Kultur の複数形 (die Kulturen)"},"gesellschaften":{"base":"gesellschaft","tag":"Gesellschaft の複数形 (die Gesellschaften)"},"welten":{"base":"welt","tag":"Welt の複数形 (die Welten)"},"länder":{"base":"land","tag":"Land の複数形 (die Länder)"},"städte":{"base":"stadt","tag":"Stadt の複数形 (die Städte)"},"dörfer":{"base":"dorf","tag":"Dorf の複数形 (die Dörfer)"},"straßen":{"base":"straße","tag":"Straße の複数形 (die Straßen)"},"plätze":{"base":"platz","tag":"Platz の複数形 (die Plätze)"},"wege":{"base":"weg","tag":"Weg の複数形 (die Wege)"},"brücken":{"base":"brücke","tag":"Brücke の複数形 (die Brücken)"},"parks":{"base":"park","tag":"Park の複数形 (die Parks)"},"bahnhöfe":{"base":"bahnhof","tag":"Bahnhof の複数形 (die Bahnhöfe)"},"flughäfen":{"base":"flughafen","tag":"Flughafen の複数形 (die Flughäfen)"},"züge":{"base":"zug","tag":"Zug の複数形 (die Züge)"},"busse":{"base":"bus","tag":"Bus の複数形 (die Busse)"},"autos":{"base":"auto","tag":"Auto の複数形 (die Autos)"},"fahrräder":{"base":"fahrrad","tag":"Fahrrad の複数形 (die Fahrräder)"},"flugzeuge":{"base":"flugzeug","tag":"Flugzeug の複数形 (die Flugzeuge)"},"schiffe":{"base":"schiff","tag":"Schiff の複数形 (die Schiffe)"},"fahrkarten":{"base":"fahrkarte","tag":"Fahrkarte の複数形 (die Fahrkarten)"},"tickets":{"base":"ticket","tag":"Ticket の複数形 (die Tickets)"},"urlaube":{"base":"urlaub","tag":"Urlaub の複数形 (die Urlaube)"},"hotels":{"base":"hotel","tag":"Hotel の複数形 (die Hotels)"},"museen":{"base":"museum","tag":"Museum の複数形 (die Museen)"},"kirchen":{"base":"kirche","tag":"Kirche の複数形 (die Kirchen)"},"schlösser":{"base":"schloss","tag":"Schloss の複数形 (die Schlösser)"},"geschäfte":{"base":"geschäft","tag":"Geschäft の複数形 (die Geschäfte)"},"läden":{"base":"laden","tag":"Laden の複数形 (die Läden)"},"supermärkte":{"base":"supermarkt","tag":"Supermarkt の複数形 (die Supermärkte)"},"märkte":{"base":"markt","tag":"Markt の複数形 (die Märkte)"},"krankenhäuser":{"base":"krankenhaus","tag":"Krankenhaus の複数形 (die Krankenhäuser)"},"apotheken":{"base":"apotheke","tag":"Apotheke の複数形 (die Apotheken)"},"schulen":{"base":"schule","tag":"Schule の複数形 (die Schulen)"},"universitäten":{"base":"universität","tag":"Universität の複数形 (die Universitäten)"},"unis":{"base":"uni","tag":"Uni の複数形 (die Unis)"},"bibliotheken":{"base":"bibliothek","tag":"Bibliothek の複数形 (die Bibliotheken)"},"kurse":{"base":"kurs","tag":"Kurs の複数形 (die Kurse)"},"prüfungen":{"base":"prüfung","tag":"Prüfung の複数形 (die Prüfungen)"},"hausaufgaben":{"base":"hausaufgabe","tag":"Hausaufgabe の複数形 (die Hausaufgaben)"},"aufgaben":{"base":"aufgabe","tag":"Aufgabe の複数形 (die Aufgaben)"},"studien":{"base":"studium","tag":"Studium の複数形 (die Studien)"},"berufe":{"base":"beruf","tag":"Beruf の複数形 (die Berufe)"},"firmen":{"base":"firma","tag":"Firma の複数形 (die Firmen)"},"büros":{"base":"büro","tag":"Büro の複数形 (die Büros)"},"gelder":{"base":"geld","tag":"Geld の複数形 (die Gelder)"},"preise":{"base":"preis","tag":"Preis の複数形 (die Preise)"},"menschen":{"base":"mensch","tag":"Mensch の複数形 (die Menschen)"},"männer":{"base":"mann","tag":"Mann の複数形 (die Männer)"},"frauen":{"base":"frau","tag":"Frau の複数形 (die Frauen)"},"kinder":{"base":"kind","tag":"Kind の複数形 (die Kinder)"},"jungen":{"base":"junge","tag":"Junge の複数形 (die Jungen)"},"familien":{"base":"familie","tag":"Familie の複数形 (die Familien)"},"väter":{"base":"vater","tag":"Vater の複数形 (die Väter)"},"mütter":{"base":"mutter","tag":"Mutter の複数形 (die Mütter)"},"brüder":{"base":"bruder","tag":"Bruder の複数形 (die Brüder)"},"schwestern":{"base":"schwester","tag":"Schwester の複数形 (die Schwestern)"},"söhne":{"base":"sohn","tag":"Sohn の複数形 (die Söhne)"},"töchter":{"base":"tochter","tag":"Tochter の複数形 (die Töchter)"},"großväter":{"base":"großvater","tag":"Großvater の複数形 (die Großväter)"},"großmütter":{"base":"großmutter","tag":"Großmutter の複数形 (die Großmütter)"},"freunde":{"base":"freund","tag":"Freund の複数形 (die Freunde)"},"freundinnen":{"base":"freundin","tag":"Freundin の複数形 (die Freundinnen)"},"studenten":{"base":"student","tag":"Student の複数形 (die Studenten)"},"studentinnen":{"base":"studentin","tag":"Studentin の複数形 (die Studentinnen)"},"lehrerinnen":{"base":"lehrerin","tag":"Lehrerin の複数形 (die Lehrerinnen)"},"professoren":{"base":"professor","tag":"Professor の複数形 (die Professoren)"},"ärzte":{"base":"arzt","tag":"Arzt の複数形 (die Ärzte)"},"ärztinnen":{"base":"ärztin","tag":"Ärztin の複数形 (die Ärztinnen)"},"kollegen":{"base":"kollege","tag":"Kollege の複数形 (die Kollegen)"},"chefs":{"base":"chef","tag":"Chef の複数形 (die Chefs)"},"gäste":{"base":"gast","tag":"Gast の複数形 (die Gäste)"},"nachbarn":{"base":"nachbar","tag":"Nachbar の複数形 (die Nachbarn)"},"tiere":{"base":"tier","tag":"Tier の複数形 (die Tiere)"},"hunde":{"base":"hund","tag":"Hund の複数形 (die Hunde)"},"katzen":{"base":"katze","tag":"Katze の複数形 (die Katzen)"},"vögel":{"base":"vogel","tag":"Vogel の複数形 (die Vögel)"},"pferde":{"base":"pferd","tag":"Pferd の複数形 (die Pferde)"},"zeiten":{"base":"zeit","tag":"Zeit の複数形 (die Zeiten)"},"uhren":{"base":"uhr","tag":"Uhr の複数形 (die Uhren)"},"sekunden":{"base":"sekunde","tag":"Sekunde の複数形 (die Sekunden)"},"minuten":{"base":"minute","tag":"Minute の複数形 (die Minuten)"},"stunden":{"base":"stunde","tag":"Stunde の複数形 (die Stunden)"},"tage":{"base":"tag","tag":"Tag の複数形 (die Tage)"},"vormittage":{"base":"vormittag","tag":"Vormittag の複数形 (die Vormittage)"},"mittage":{"base":"mittag","tag":"Mittag の複数形 (die Mittage)"},"nachmittage":{"base":"nachmittag","tag":"Nachmittag の複数形 (die Nachmittage)"},"abende":{"base":"abend","tag":"Abend の複数形 (die Abende)"},"nächte":{"base":"nacht","tag":"Nacht の複数形 (die Nächte)"},"wochen":{"base":"woche","tag":"Woche の複数形 (die Wochen)"},"wochenenden":{"base":"wochenende","tag":"Wochenende の複数形 (die Wochenenden)"},"monate":{"base":"monat","tag":"Monat の複数形 (die Monate)"},"jahre":{"base":"jahr","tag":"Jahr の複数形 (die Jahre)"},"frühlinge":{"base":"frühling","tag":"Frühling の複数形 (die Frühlinge)"},"herbste":{"base":"herbst","tag":"Herbst の複数形 (die Herbste)"},"montage":{"base":"montag","tag":"Montag の複数形 (die Montage)"},"dienstage":{"base":"dienstag","tag":"Dienstag の複数形 (die Dienstage)"},"mittwoche":{"base":"mittwoch","tag":"Mittwoch の複数形 (die Mittwoche)"},"donnerstage":{"base":"donnerstag","tag":"Donnerstag の複数形 (die Donnerstage)"},"freitage":{"base":"freitag","tag":"Freitag の複数形 (die Freitage)"},"samstage":{"base":"samstag","tag":"Samstag の複数形 (die Samstage)"},"sonntage":{"base":"sonntag","tag":"Sonntag の複数形 (die Sonntage)"},"geburtstage":{"base":"geburtstag","tag":"Geburtstag の複数形 (die Geburtstage)"},"termine":{"base":"termin","tag":"Termin の複数形 (die Termine)"},"sonnen":{"base":"sonne","tag":"Sonne の複数形 (die Sonnen)"},"monde":{"base":"mond","tag":"Mond の複数形 (die Monde)"},"sterne":{"base":"stern","tag":"Stern の複数形 (die Sterne)"},"winde":{"base":"wind","tag":"Wind の複数形 (die Winde)"},"wolken":{"base":"wolke","tag":"Wolke の複数形 (die Wolken)"},"bäume":{"base":"baum","tag":"Baum の複数形 (die Bäume)"},"blumen":{"base":"blume","tag":"Blume の複数形 (die Blumen)"},"wälder":{"base":"wald","tag":"Wald の複数形 (die Wälder)"},"berge":{"base":"berg","tag":"Berg の複数形 (die Berge)"},"flüsse":{"base":"fluss","tag":"Fluss の複数形 (die Flüsse)"},"seen":{"base":"see","tag":"See の複数形 (die Seen)"},"meere":{"base":"meer","tag":"Meer の複数形 (die Meere)"},"lüfte":{"base":"luft","tag":"Luft の複数形 (die Lüfte)"},"köpfe":{"base":"kopf","tag":"Kopf の複数形 (die Köpfe)"},"gesichter":{"base":"gesicht","tag":"Gesicht の複数形 (die Gesichter)"},"augen":{"base":"auge","tag":"Auge の複数形 (die Augen)"},"ohren":{"base":"ohr","tag":"Ohr の複数形 (die Ohren)"},"nasen":{"base":"nase","tag":"Nase の複数形 (die Nasen)"},"münder":{"base":"mund","tag":"Mund の複数形 (die Münder)"},"hände":{"base":"hand","tag":"Hand の複数形 (die Hände)"},"füße":{"base":"fuß","tag":"Fuß の複数形 (die Füße)"},"herzen":{"base":"herz","tag":"Herz の複数形 (die Herzen)"},"tode":{"base":"tod","tag":"Tod の複数形 (die Tode)"},"ängste":{"base":"angst","tag":"Angst の複数形 (die Ängste)"},"freuden":{"base":"freude","tag":"Freude の複数形 (die Freuden)"},"lüste":{"base":"lust","tag":"Lust の複数形 (die Lüste)"},"kräfte":{"base":"kraft","tag":"Kraft の複数形 (die Kräfte)"},"mächte":{"base":"macht","tag":"Macht の複数形 (die Mächte)"},"rechte":{"base":"recht","tag":"Recht の複数形 (die Rechte)"},"freiheiten":{"base":"freiheit","tag":"Freiheit の複数形 (die Freiheiten)"},"kriege":{"base":"krieg","tag":"Krieg の複数形 (die Kriege)"},"wahrheiten":{"base":"wahrheit","tag":"Wahrheit の複数形 (die Wahrheiten)"},"gedanken":{"base":"gedanke","tag":"Gedanke の複数形 (die Gedanken)"},"ideen":{"base":"idee","tag":"Idee の複数形 (die Ideen)"},"meinungen":{"base":"meinung","tag":"Meinung の複数形 (die Meinungen)"},"gründe":{"base":"grund","tag":"Grund の複数形 (die Gründe)"},"probleme":{"base":"problem","tag":"Problem の複数形 (die Probleme)"},"lösungen":{"base":"lösung","tag":"Lösung の複数形 (die Lösungen)"},"beispiele":{"base":"beispiel","tag":"Beispiel の複数形 (die Beispiele)"},"ergebnisse":{"base":"ergebnis","tag":"Ergebnis の複数形 (die Ergebnisse)"},"ziele":{"base":"ziel","tag":"Ziel の複数形 (die Ziele)"},"pläne":{"base":"plan","tag":"Plan の複数形 (die Pläne)"},"erfolge":{"base":"erfolg","tag":"Erfolg の複数形 (die Erfolge)"},"hilfen":{"base":"hilfe","tag":"Hilfe の複数形 (die Hilfen)"},"wünsche":{"base":"wunsch","tag":"Wunsch の複数形 (die Wünsche)"},"träume":{"base":"traum","tag":"Traum の複数形 (die Träume)"},"sinne":{"base":"sinn","tag":"Sinn の複数形 (die Sinne)"},"bedeutungen":{"base":"bedeutung","tag":"Bedeutung の複数形 (die Bedeutungen)"},"unterschiede":{"base":"unterschied","tag":"Unterschied の複数形 (die Unterschiede)"},"zusammenhänge":{"base":"zusammenhang","tag":"Zusammenhang の複数形 (die Zusammenhänge)"},"anfänge":{"base":"anfang","tag":"Anfang の複数形 (die Anfänge)"},"enden":{"base":"ende","tag":"Ende の複数形 (die Enden)"},"seiten":{"base":"seite","tag":"Seite の複数形 (die Seiten)"},"teile":{"base":"teil","tag":"Teil の複数形 (die Teile)"},"stücke":{"base":"stück","tag":"Stück の複数形 (die Stücke)"},"dinge":{"base":"ding","tag":"Ding の複数形 (die Dinge)"},"sachen":{"base":"sache","tag":"Sache の複数形 (die Sachen)"},"fälle":{"base":"fall","tag":"Fall の複数形 (die Fälle)"},"arten":{"base":"art","tag":"Art の複数形 (die Arten)"},"weisen":{"base":"weise","tag":"Weise の複数形 (die Weisen)"},"formen":{"base":"form","tag":"Form の複数形 (die Formen)"},"farben":{"base":"farbe","tag":"Farbe の複数形 (die Farben)"},"lichter":{"base":"licht","tag":"Licht の複数形 (die Lichter)"},"hemden":{"base":"hemd","tag":"Hemd の複数形 (die Hemden)"},"hosen":{"base":"hose","tag":"Hose の複数形 (die Hosen)"},"schuhe":{"base":"schuh","tag":"Schuh の複数形 (die Schuhe)"},"jacken":{"base":"jacke","tag":"Jacke の複数形 (die Jacken)"},"taschen":{"base":"tasche","tag":"Tasche の複数形 (die Taschen)"},"brillen":{"base":"brille","tag":"Brille の複数形 (die Brillen)"},"geschenke":{"base":"geschenk","tag":"Geschenk の複数形 (die Geschenke)"},"partys":{"base":"party","tag":"Party の複数形 (die Partys)"},"gespräche":{"base":"gespräch","tag":"Gespräch の複数形 (die Gespräche)"},"nachrichten":{"base":"nachricht","tag":"Nachricht の複数形 (die Nachrichten)"},"informationen":{"base":"information","tag":"Information の複数形 (die Informationen)"},"situationen":{"base":"situation","tag":"Situation の複数形 (die Situationen)"},"möglichkeiten":{"base":"möglichkeit","tag":"Möglichkeit の複数形 (die Möglichkeiten)"},"wirklichkeiten":{"base":"wirklichkeit","tag":"Wirklichkeit の複数形 (die Wirklichkeiten)"},"erfahrungen":{"base":"erfahrung","tag":"Erfahrung の複数形 (die Erfahrungen)"},"entwicklungen":{"base":"entwicklung","tag":"Entwicklung の複数形 (die Entwicklungen)"},"entscheidungen":{"base":"entscheidung","tag":"Entscheidung の複数形 (die Entscheidungen)"},"beziehungen":{"base":"beziehung","tag":"Beziehung の複数形 (die Beziehungen)"},"regierungen":{"base":"regierung","tag":"Regierung の複数形 (die Regierungen)"},"wissenschaften":{"base":"wissenschaft","tag":"Wissenschaft の複数形 (die Wissenschaften)"},"freundschaften":{"base":"freundschaft","tag":"Freundschaft の複数形 (die Freundschaften)"},"bin":{"base":"sein","tag":"sein の活用形"},"bist":{"base":"sein","tag":"sein の活用形"},"ist":{"base":"sein","tag":"sein の活用形"},"sind":{"base":"sein","tag":"sein の活用形"},"seid":{"base":"sein","tag":"sein の活用形"},"war":{"base":"sein","tag":"sein の活用形"},"warst":{"base":"sein","tag":"sein の活用形"},"waren":{"base":"sein","tag":"sein の活用形"},"wart":{"base":"sein","tag":"sein の活用形"},"wäre":{"base":"sein","tag":"sein の活用形"},"wärst":{"base":"sein","tag":"sein の活用形"},"wären":{"base":"sein","tag":"sein の活用形"},"gewesen":{"base":"sein","tag":"sein の活用形"},"sei":{"base":"sein","tag":"sein の活用形"},"habe":{"base":"haben","tag":"haben の活用形"},"hast":{"base":"haben","tag":"haben の活用形"},"hat":{"base":"haben","tag":"haben の活用形"},"habt":{"base":"haben","tag":"haben の活用形"},"hatte":{"base":"haben","tag":"haben の活用形"},"hattest":{"base":"haben","tag":"haben の活用形"},"hatten":{"base":"haben","tag":"haben の活用形"},"hätte":{"base":"haben","tag":"haben の活用形"},"hättest":{"base":"haben","tag":"haben の活用形"},"hätten":{"base":"haben","tag":"haben の活用形"},"gehabt":{"base":"haben","tag":"haben の活用形"},"werde":{"base":"werden","tag":"werden の活用形"},"wirst":{"base":"werden","tag":"werden の活用形"},"wird":{"base":"werden","tag":"werden の活用形"},"werdet":{"base":"werden","tag":"werden の活用形"},"wurde":{"base":"werden","tag":"werden の活用形"},"wurdest":{"base":"werden","tag":"werden の活用形"},"wurden":{"base":"werden","tag":"werden の活用形"},"würde":{"base":"werden","tag":"werden の活用形"},"würdest":{"base":"werden","tag":"werden の活用形"},"würden":{"base":"werden","tag":"werden の活用形"},"geworden":{"base":"werden","tag":"werden の活用形"},"worden":{"base":"werden","tag":"werden の活用形"},"kann":{"base":"können","tag":"können の活用形"},"kannst":{"base":"können","tag":"können の活用形"},"könnt":{"base":"können","tag":"können の活用形"},"konnte":{"base":"können","tag":"können の活用形"},"konntest":{"base":"können","tag":"können の活用形"},"konnten":{"base":"können","tag":"können の活用形"},"könnte":{"base":"können","tag":"können の活用形"},"könnten":{"base":"können","tag":"können の活用形"},"muss":{"base":"müssen","tag":"müssen の活用形"},"musst":{"base":"müssen","tag":"müssen の活用形"},"müsst":{"base":"müssen","tag":"müssen の活用形"},"musste":{"base":"müssen","tag":"müssen の活用形"},"musstest":{"base":"müssen","tag":"müssen の活用形"},"mussten":{"base":"müssen","tag":"müssen の活用形"},"müsste":{"base":"müssen","tag":"müssen の活用形"},"müssten":{"base":"müssen","tag":"müssen の活用形"},"will":{"base":"wollen","tag":"wollen の活用形"},"willst":{"base":"wollen","tag":"wollen の活用形"},"wollt":{"base":"wollen","tag":"wollen の活用形"},"wollte":{"base":"wollen","tag":"wollen の活用形"},"wolltest":{"base":"wollen","tag":"wollen の活用形"},"wollten":{"base":"wollen","tag":"wollen の活用形"},"soll":{"base":"sollen","tag":"sollen の活用形"},"sollst":{"base":"sollen","tag":"sollen の活用形"},"sollt":{"base":"sollen","tag":"sollen の活用形"},"sollte":{"base":"sollen","tag":"sollen の活用形"},"solltest":{"base":"sollen","tag":"sollen の活用形"},"sollten":{"base":"sollen","tag":"sollen の活用形"},"darf":{"base":"dürfen","tag":"dürfen の活用形"},"darfst":{"base":"dürfen","tag":"dürfen の活用形"},"dürft":{"base":"dürfen","tag":"dürfen の活用形"},"durfte":{"base":"dürfen","tag":"dürfen の活用形"},"durftest":{"base":"dürfen","tag":"dürfen の活用形"},"durften":{"base":"dürfen","tag":"dürfen の活用形"},"dürfte":{"base":"dürfen","tag":"dürfen の活用形"},"dürften":{"base":"dürfen","tag":"dürfen の活用形"},"mag":{"base":"mögen","tag":"mögen の活用形"},"magst":{"base":"mögen","tag":"mögen の活用形"},"mögt":{"base":"mögen","tag":"mögen の活用形"},"mochte":{"base":"mögen","tag":"mögen の活用形"},"mochten":{"base":"mögen","tag":"mögen の活用形"},"möchte":{"base":"mögen","tag":"mögen の活用形"},"möchtest":{"base":"mögen","tag":"mögen の活用形"},"möchten":{"base":"mögen","tag":"mögen の活用形"},"möchtet":{"base":"mögen","tag":"mögen の活用形"},"mache":{"base":"machen","tag":"machen の活用形"},"machst":{"base":"machen","tag":"machen の活用形"},"machte":{"base":"machen","tag":"machen の活用形"},"machten":{"base":"machen","tag":"machen の活用形"},"gemacht":{"base":"machen","tag":"machen の活用形"},"gehe":{"base":"gehen","tag":"gehen の活用形"},"gehst":{"base":"gehen","tag":"gehen の活用形"},"geht":{"base":"gehen","tag":"gehen の活用形"},"ging":{"base":"gehen","tag":"gehen の活用形"},"gingen":{"base":"gehen","tag":"gehen の活用形"},"gegangen":{"base":"gehen","tag":"gehen の活用形"},"komme":{"base":"kommen","tag":"kommen の活用形"},"kommst":{"base":"kommen","tag":"kommen の活用形"},"kommt":{"base":"kommen","tag":"kommen の活用形"},"kam":{"base":"kommen","tag":"kommen の活用形"},"kamen":{"base":"kommen","tag":"kommen の活用形"},"gekommen":{"base":"kommen","tag":"kommen の活用形"},"sehe":{"base":"sehen","tag":"sehen の活用形"},"siehst":{"base":"sehen","tag":"sehen の活用形"},"sieht":{"base":"sehen","tag":"sehen の活用形"},"sah":{"base":"sehen","tag":"sehen の活用形"},"sahen":{"base":"sehen","tag":"sehen の活用形"},"gesehen":{"base":"sehen","tag":"sehen の活用形"},"gebe":{"base":"geben","tag":"geben の活用形"},"gibst":{"base":"geben","tag":"geben の活用形"},"gibt":{"base":"geben","tag":"geben の活用形"},"gab":{"base":"geben","tag":"geben の活用形"},"gaben":{"base":"geben","tag":"geben の活用形"},"gegeben":{"base":"geben","tag":"geben の活用形"},"nehme":{"base":"nehmen","tag":"nehmen の活用形"},"nimmst":{"base":"nehmen","tag":"nehmen の活用形"},"nimmt":{"base":"nehmen","tag":"nehmen の活用形"},"nahm":{"base":"nehmen","tag":"nehmen の活用形"},"nahmen":{"base":"nehmen","tag":"nehmen の活用形"},"genommen":{"base":"nehmen","tag":"nehmen の活用形"},"sage":{"base":"sagen","tag":"sagen の活用形"},"sagst":{"base":"sagen","tag":"sagen の活用形"},"sagt":{"base":"sagen","tag":"sagen の活用形"},"sagte":{"base":"sagen","tag":"sagen の活用形"},"sagten":{"base":"sagen","tag":"sagen の活用形"},"gesagt":{"base":"sagen","tag":"sagen の活用形"},"spreche":{"base":"sprechen","tag":"sprechen の活用形"},"sprichst":{"base":"sprechen","tag":"sprechen の活用形"},"spricht":{"base":"sprechen","tag":"sprechen の活用形"},"sprach":{"base":"sprechen","tag":"sprechen の活用形"},"gesprochen":{"base":"sprechen","tag":"sprechen の活用形"},"weißt":{"base":"wissen","tag":"wissen の活用形"},"wisst":{"base":"wissen","tag":"wissen の活用形"},"wusste":{"base":"wissen","tag":"wissen の活用形"},"wussten":{"base":"wissen","tag":"wissen の活用形"},"gewusst":{"base":"wissen","tag":"wissen の活用形"},"kenne":{"base":"kennen","tag":"kennen の活用形"},"kennst":{"base":"kennen","tag":"kennen の活用形"},"kennt":{"base":"kennen","tag":"kennen の活用形"},"kannte":{"base":"kennen","tag":"kennen の活用形"},"kannten":{"base":"kennen","tag":"kennen の活用形"},"gekannt":{"base":"kennen","tag":"kennen の活用形"},"denke":{"base":"denken","tag":"denken の活用形"},"denkst":{"base":"denken","tag":"denken の活用形"},"denkt":{"base":"denken","tag":"denken の活用形"},"dachte":{"base":"denken","tag":"denken の活用形"},"dachten":{"base":"denken","tag":"denken の活用形"},"gedacht":{"base":"denken","tag":"denken の活用形"},"finde":{"base":"finden","tag":"finden の活用形"},"findest":{"base":"finden","tag":"finden の活用形"},"findet":{"base":"finden","tag":"finden の活用形"},"fand":{"base":"finden","tag":"finden の活用形"},"fanden":{"base":"finden","tag":"finden の活用形"},"gefunden":{"base":"finden","tag":"finden の活用形"},"bleibe":{"base":"bleiben","tag":"bleiben の活用形"},"bleibst":{"base":"bleiben","tag":"bleiben の活用形"},"bleibt":{"base":"bleiben","tag":"bleiben の活用形"},"blieb":{"base":"bleiben","tag":"bleiben の活用形"},"blieben":{"base":"bleiben","tag":"bleiben の活用形"},"geblieben":{"base":"bleiben","tag":"bleiben の活用形"},"stehe":{"base":"stehen","tag":"stehen の活用形"},"stehst":{"base":"stehen","tag":"stehen の活用形"},"steht":{"base":"stehen","tag":"stehen の活用形"},"stand":{"base":"stehen","tag":"stehen の活用形"},"standen":{"base":"stehen","tag":"stehen の活用形"},"gestanden":{"base":"stehen","tag":"stehen の活用形"},"liege":{"base":"liegen","tag":"liegen の活用形"},"liegst":{"base":"liegen","tag":"liegen の活用形"},"liegt":{"base":"liegen","tag":"liegen の活用形"},"lag":{"base":"liegen","tag":"liegen の活用形"},"lagen":{"base":"liegen","tag":"liegen の活用形"},"gelegen":{"base":"liegen","tag":"liegen の活用形"},"sitze":{"base":"sitzen","tag":"sitzen の活用形"},"sitzt":{"base":"sitzen","tag":"sitzen の活用形"},"saß":{"base":"sitzen","tag":"sitzen の活用形"},"saßen":{"base":"sitzen","tag":"sitzen の活用形"},"gesessen":{"base":"sitzen","tag":"sitzen の活用形"},"stelle":{"base":"stellen","tag":"stellen の活用形"},"stellst":{"base":"stellen","tag":"stellen の活用形"},"stellt":{"base":"stellen","tag":"stellen の活用形"},"stellte":{"base":"stellen","tag":"stellen の活用形"},"gestellt":{"base":"stellen","tag":"stellen の活用形"},"lege":{"base":"legen","tag":"legen の活用形"},"legst":{"base":"legen","tag":"legen の活用形"},"legt":{"base":"legen","tag":"legen の活用形"},"legte":{"base":"legen","tag":"legen の活用形"},"gelegt":{"base":"legen","tag":"legen の活用形"},"setze":{"base":"setzen","tag":"setzen の活用形"},"setzt":{"base":"setzen","tag":"setzen の活用形"},"setzte":{"base":"setzen","tag":"setzen の活用形"},"gesetzt":{"base":"setzen","tag":"setzen の活用形"},"esse":{"base":"essen","tag":"essen の活用形"},"isst":{"base":"essen","tag":"essen の活用形"},"esst":{"base":"essen","tag":"essen の活用形"},"aß":{"base":"essen","tag":"essen の活用形"},"aßen":{"base":"essen","tag":"essen の活用形"},"gegessen":{"base":"essen","tag":"essen の活用形"},"trinke":{"base":"trinken","tag":"trinken の活用形"},"trinkst":{"base":"trinken","tag":"trinken の活用形"},"trinkt":{"base":"trinken","tag":"trinken の活用形"},"trank":{"base":"trinken","tag":"trinken の活用形"},"tranken":{"base":"trinken","tag":"trinken の活用形"},"getrunken":{"base":"trinken","tag":"trinken の活用形"},"koche":{"base":"kochen","tag":"kochen の活用形"},"kochst":{"base":"kochen","tag":"kochen の活用形"},"kocht":{"base":"kochen","tag":"kochen の活用形"},"kochte":{"base":"kochen","tag":"kochen の活用形"},"gekocht":{"base":"kochen","tag":"kochen の活用形"},"kaufe":{"base":"kaufen","tag":"kaufen の活用形"},"kaufst":{"base":"kaufen","tag":"kaufen の活用形"},"kauft":{"base":"kaufen","tag":"kaufen の活用形"},"kaufte":{"base":"kaufen","tag":"kaufen の活用形"},"gekauft":{"base":"kaufen","tag":"kaufen の活用形"},"verkaufe":{"base":"verkaufen","tag":"verkaufen の活用形"},"verkaufst":{"base":"verkaufen","tag":"verkaufen の活用形"},"verkauft":{"base":"verkaufen","tag":"verkaufen の活用形"},"verkaufte":{"base":"verkaufen","tag":"verkaufen の活用形"},"bezahle":{"base":"bezahlen","tag":"bezahlen の活用形"},"bezahlst":{"base":"bezahlen","tag":"bezahlen の活用形"},"bezahlt":{"base":"bezahlen","tag":"bezahlen の活用形"},"bezahlte":{"base":"bezahlen","tag":"bezahlen の活用形"},"koste":{"base":"kosten","tag":"kosten の活用形"},"kostest":{"base":"kosten","tag":"kosten の活用形"},"kostet":{"base":"kosten","tag":"kosten の活用形"},"kostete":{"base":"kosten","tag":"kosten の活用形"},"gekostet":{"base":"kosten","tag":"kosten の活用形"},"arbeite":{"base":"arbeiten","tag":"arbeiten の活用形"},"arbeitest":{"base":"arbeiten","tag":"arbeiten の活用形"},"arbeitet":{"base":"arbeiten","tag":"arbeiten の活用形"},"arbeitete":{"base":"arbeiten","tag":"arbeiten の活用形"},"gearbeitet":{"base":"arbeiten","tag":"arbeiten の活用形"},"lerne":{"base":"lernen","tag":"lernen の活用形"},"lernst":{"base":"lernen","tag":"lernen の活用形"},"lernt":{"base":"lernen","tag":"lernen の活用形"},"lernte":{"base":"lernen","tag":"lernen の活用形"},"gelernt":{"base":"lernen","tag":"lernen の活用形"},"studiere":{"base":"studieren","tag":"studieren の活用形"},"studierst":{"base":"studieren","tag":"studieren の活用形"},"studiert":{"base":"studieren","tag":"studieren の活用形"},"studierte":{"base":"studieren","tag":"studieren の活用形"},"lese":{"base":"lesen","tag":"lesen の活用形"},"liest":{"base":"lesen","tag":"lesen の活用形"},"lest":{"base":"lesen","tag":"lesen の活用形"},"las":{"base":"lesen","tag":"lesen の活用形"},"lasen":{"base":"lesen","tag":"lesen の活用形"},"gelesen":{"base":"lesen","tag":"lesen の活用形"},"schreibe":{"base":"schreiben","tag":"schreiben の活用形"},"schreibst":{"base":"schreiben","tag":"schreiben の活用形"},"schreibt":{"base":"schreiben","tag":"schreiben の活用形"},"schrieb":{"base":"schreiben","tag":"schreiben の活用形"},"schrieben":{"base":"schreiben","tag":"schreiben の活用形"},"geschrieben":{"base":"schreiben","tag":"schreiben の活用形"},"verstehe":{"base":"verstehen","tag":"verstehen の活用形"},"verstehst":{"base":"verstehen","tag":"verstehen の活用形"},"versteht":{"base":"verstehen","tag":"verstehen の活用形"},"verstand":{"base":"verstehen","tag":"verstehen の活用形"},"verstanden":{"base":"verstehen","tag":"verstehen の活用形"},"erkläre":{"base":"erklären","tag":"erklären の活用形"},"erklärst":{"base":"erklären","tag":"erklären の活用形"},"erklärt":{"base":"erklären","tag":"erklären の活用形"},"erklärte":{"base":"erklären","tag":"erklären の活用形"},"fragst":{"base":"fragen","tag":"fragen の活用形"},"fragt":{"base":"fragen","tag":"fragen の活用形"},"fragte":{"base":"fragen","tag":"fragen の活用形"},"gefragt":{"base":"fragen","tag":"fragen の活用形"},"antworte":{"base":"antworten","tag":"antworten の活用形"},"antwortest":{"base":"antworten","tag":"antworten の活用形"},"antwortet":{"base":"antworten","tag":"antworten の活用形"},"antwortete":{"base":"antworten","tag":"antworten の活用形"},"geantwortet":{"base":"antworten","tag":"antworten の活用形"},"helfe":{"base":"helfen","tag":"helfen の活用形"},"hilfst":{"base":"helfen","tag":"helfen の活用形"},"hilft":{"base":"helfen","tag":"helfen の活用形"},"half":{"base":"helfen","tag":"helfen の活用形"},"halfen":{"base":"helfen","tag":"helfen の活用形"},"geholfen":{"base":"helfen","tag":"helfen の活用形"},"dankst":{"base":"danken","tag":"danken の活用形"},"dankt":{"base":"danken","tag":"danken の活用形"},"dankte":{"base":"danken","tag":"danken の活用形"},"gedankt":{"base":"danken","tag":"danken の活用形"},"gefalle":{"base":"gefallen","tag":"gefallen の活用形"},"gefällst":{"base":"gefallen","tag":"gefallen の活用形"},"gefällt":{"base":"gefallen","tag":"gefallen の活用形"},"gefiel":{"base":"gefallen","tag":"gefallen の活用形"},"gehöre":{"base":"gehören","tag":"gehören の活用形"},"gehörst":{"base":"gehören","tag":"gehören の活用形"},"gehört":{"base":"gehören","tag":"gehören の活用形"},"gehörte":{"base":"gehören","tag":"gehören の活用形"},"folge":{"base":"folgen","tag":"folgen の活用形"},"folgst":{"base":"folgen","tag":"folgen の活用形"},"folgt":{"base":"folgen","tag":"folgen の活用形"},"folgte":{"base":"folgen","tag":"folgen の活用形"},"gefolgt":{"base":"folgen","tag":"folgen の活用形"},"glaube":{"base":"glauben","tag":"glauben の活用形"},"glaubst":{"base":"glauben","tag":"glauben の活用形"},"glaubt":{"base":"glauben","tag":"glauben の活用形"},"glaubte":{"base":"glauben","tag":"glauben の活用形"},"geglaubt":{"base":"glauben","tag":"glauben の活用形"},"passe":{"base":"passen","tag":"passen の活用形"},"passt":{"base":"passen","tag":"passen の活用形"},"passte":{"base":"passen","tag":"passen の活用形"},"gepasst":{"base":"passen","tag":"passen の活用形"},"wohne":{"base":"wohnen","tag":"wohnen の活用形"},"wohnst":{"base":"wohnen","tag":"wohnen の活用形"},"wohnt":{"base":"wohnen","tag":"wohnen の活用形"},"wohnte":{"base":"wohnen","tag":"wohnen の活用形"},"gewohnt":{"base":"wohnen","tag":"wohnen の活用形"},"lebe":{"base":"leben","tag":"leben の活用形"},"lebst":{"base":"leben","tag":"leben の活用形"},"lebt":{"base":"leben","tag":"leben の活用形"},"lebte":{"base":"leben","tag":"leben の活用形"},"gelebt":{"base":"leben","tag":"leben の活用形"},"liebst":{"base":"lieben","tag":"lieben の活用形"},"liebt":{"base":"lieben","tag":"lieben の活用形"},"liebte":{"base":"lieben","tag":"lieben の活用形"},"geliebt":{"base":"lieben","tag":"lieben の活用形"},"höre":{"base":"hören","tag":"hören の活用形"},"hörst":{"base":"hören","tag":"hören の活用形"},"hört":{"base":"hören","tag":"hören の活用形"},"hörte":{"base":"hören","tag":"hören の活用形"},"fühle":{"base":"fühlen","tag":"fühlen の活用形"},"fühlst":{"base":"fühlen","tag":"fühlen の活用形"},"fühlt":{"base":"fühlen","tag":"fühlen の活用形"},"fühlte":{"base":"fühlen","tag":"fühlen の活用形"},"gefühlt":{"base":"fühlen","tag":"fühlen の活用形"},"fahre":{"base":"fahren","tag":"fahren の活用形"},"fährst":{"base":"fahren","tag":"fahren の活用形"},"fährt":{"base":"fahren","tag":"fahren の活用形"},"fuhr":{"base":"fahren","tag":"fahren の活用形"},"fuhren":{"base":"fahren","tag":"fahren の活用形"},"gefahren":{"base":"fahren","tag":"fahren の活用形"},"laufe":{"base":"laufen","tag":"laufen の活用形"},"läufst":{"base":"laufen","tag":"laufen の活用形"},"läuft":{"base":"laufen","tag":"laufen の活用形"},"lief":{"base":"laufen","tag":"laufen の活用形"},"liefen":{"base":"laufen","tag":"laufen の活用形"},"gelaufen":{"base":"laufen","tag":"laufen の活用形"},"fliege":{"base":"fliegen","tag":"fliegen の活用形"},"fliegst":{"base":"fliegen","tag":"fliegen の活用形"},"fliegt":{"base":"fliegen","tag":"fliegen の活用形"},"flog":{"base":"fliegen","tag":"fliegen の活用形"},"flogen":{"base":"fliegen","tag":"fliegen の活用形"},"geflogen":{"base":"fliegen","tag":"fliegen の活用形"},"reist":{"base":"reisen","tag":"reisen の活用形"},"reiste":{"base":"reisen","tag":"reisen の活用形"},"gereist":{"base":"reisen","tag":"reisen の活用形"},"schlafe":{"base":"schlafen","tag":"schlafen の活用形"},"schläfst":{"base":"schlafen","tag":"schlafen の活用形"},"schläft":{"base":"schlafen","tag":"schlafen の活用形"},"schlief":{"base":"schlafen","tag":"schlafen の活用形"},"schliefen":{"base":"schlafen","tag":"schlafen の活用形"},"geschlafen":{"base":"schlafen","tag":"schlafen の活用形"},"spielst":{"base":"spielen","tag":"spielen の活用形"},"spielt":{"base":"spielen","tag":"spielen の活用形"},"spielte":{"base":"spielen","tag":"spielen の活用形"},"gespielt":{"base":"spielen","tag":"spielen の活用形"},"singe":{"base":"singen","tag":"singen の活用形"},"singst":{"base":"singen","tag":"singen の活用形"},"singt":{"base":"singen","tag":"singen の活用形"},"sang":{"base":"singen","tag":"singen の活用形"},"sangen":{"base":"singen","tag":"singen の活用形"},"gesungen":{"base":"singen","tag":"singen の活用形"},"tanze":{"base":"tanzen","tag":"tanzen の活用形"},"tanzt":{"base":"tanzen","tag":"tanzen の活用形"},"tanzte":{"base":"tanzen","tag":"tanzen の活用形"},"getanzt":{"base":"tanzen","tag":"tanzen の活用形"},"lache":{"base":"lachen","tag":"lachen の活用形"},"lachst":{"base":"lachen","tag":"lachen の活用形"},"lacht":{"base":"lachen","tag":"lachen の活用形"},"lachte":{"base":"lachen","tag":"lachen の活用形"},"gelacht":{"base":"lachen","tag":"lachen の活用形"},"weinst":{"base":"weinen","tag":"weinen の活用形"},"weint":{"base":"weinen","tag":"weinen の活用形"},"weinte":{"base":"weinen","tag":"weinen の活用形"},"geweint":{"base":"weinen","tag":"weinen の活用形"},"brauche":{"base":"brauchen","tag":"brauchen の活用形"},"brauchst":{"base":"brauchen","tag":"brauchen の活用形"},"braucht":{"base":"brauchen","tag":"brauchen の活用形"},"brauchte":{"base":"brauchen","tag":"brauchen の活用形"},"gebraucht":{"base":"brauchen","tag":"brauchen の活用形"},"suche":{"base":"suchen","tag":"suchen の活用形"},"suchst":{"base":"suchen","tag":"suchen の活用形"},"sucht":{"base":"suchen","tag":"suchen の活用形"},"suchte":{"base":"suchen","tag":"suchen の活用形"},"gesucht":{"base":"suchen","tag":"suchen の活用形"},"warte":{"base":"warten","tag":"warten の活用形"},"wartest":{"base":"warten","tag":"warten の活用形"},"wartet":{"base":"warten","tag":"warten の活用形"},"wartete":{"base":"warten","tag":"warten の活用形"},"gewartet":{"base":"warten","tag":"warten の活用形"},"hoffe":{"base":"hoffen","tag":"hoffen の活用形"},"hoffst":{"base":"hoffen","tag":"hoffen の活用形"},"hofft":{"base":"hoffen","tag":"hoffen の活用形"},"hoffte":{"base":"hoffen","tag":"hoffen の活用形"},"gehofft":{"base":"hoffen","tag":"hoffen の活用形"},"meinst":{"base":"meinen","tag":"meinen の活用形"},"meint":{"base":"meinen","tag":"meinen の活用形"},"meinte":{"base":"meinen","tag":"meinen の活用形"},"gemeint":{"base":"meinen","tag":"meinen の活用形"},"zeige":{"base":"zeigen","tag":"zeigen の活用形"},"zeigst":{"base":"zeigen","tag":"zeigen の活用形"},"zeigt":{"base":"zeigen","tag":"zeigen の活用形"},"zeigte":{"base":"zeigen","tag":"zeigen の活用形"},"gezeigt":{"base":"zeigen","tag":"zeigen の活用形"},"bringe":{"base":"bringen","tag":"bringen の活用形"},"bringst":{"base":"bringen","tag":"bringen の活用形"},"bringt":{"base":"bringen","tag":"bringen の活用形"},"brachte":{"base":"bringen","tag":"bringen の活用形"},"brachten":{"base":"bringen","tag":"bringen の活用形"},"gebracht":{"base":"bringen","tag":"bringen の活用形"},"trage":{"base":"tragen","tag":"tragen の活用形"},"trägst":{"base":"tragen","tag":"tragen の活用形"},"trägt":{"base":"tragen","tag":"tragen の活用形"},"trug":{"base":"tragen","tag":"tragen の活用形"},"trugen":{"base":"tragen","tag":"tragen の活用形"},"getragen":{"base":"tragen","tag":"tragen の活用形"},"halte":{"base":"halten","tag":"halten の活用形"},"hältst":{"base":"halten","tag":"halten の活用形"},"hält":{"base":"halten","tag":"halten の活用形"},"hielt":{"base":"halten","tag":"halten の活用形"},"hielten":{"base":"halten","tag":"halten の活用形"},"gehalten":{"base":"halten","tag":"halten の活用形"},"lasse":{"base":"lassen","tag":"lassen の活用形"},"lässt":{"base":"lassen","tag":"lassen の活用形"},"lasst":{"base":"lassen","tag":"lassen の活用形"},"ließ":{"base":"lassen","tag":"lassen の活用形"},"ließen":{"base":"lassen","tag":"lassen の活用形"},"gelassen":{"base":"lassen","tag":"lassen の活用形"},"beginne":{"base":"beginnen","tag":"beginnen の活用形"},"beginnst":{"base":"beginnen","tag":"beginnen の活用形"},"beginnt":{"base":"beginnen","tag":"beginnen の活用形"},"begann":{"base":"beginnen","tag":"beginnen の活用形"},"begannen":{"base":"beginnen","tag":"beginnen の活用形"},"begonnen":{"base":"beginnen","tag":"beginnen の活用形"},"fange":{"base":"anfangen","tag":"anfangen の活用形"},"fängst":{"base":"anfangen","tag":"anfangen の活用形"},"fängt":{"base":"anfangen","tag":"anfangen の活用形"},"fing":{"base":"anfangen","tag":"anfangen の活用形"},"angefangen":{"base":"anfangen","tag":"anfangen の活用形"},"aufgehört":{"base":"aufhören","tag":"aufhören の活用形"},"aufgestanden":{"base":"aufstehen","tag":"aufstehen の活用形"},"eingekauft":{"base":"einkaufen","tag":"einkaufen の活用形"},"angerufen":{"base":"anrufen","tag":"anrufen の活用形"},"mitgekommen":{"base":"mitkommen","tag":"mitkommen の活用形"},"ausgesehen":{"base":"aussehen","tag":"aussehen の活用形"},"vorgestellt":{"base":"vorstellen","tag":"vorstellen の活用形"},"öffne":{"base":"öffnen","tag":"öffnen の活用形"},"öffnest":{"base":"öffnen","tag":"öffnen の活用形"},"öffnet":{"base":"öffnen","tag":"öffnen の活用形"},"öffnete":{"base":"öffnen","tag":"öffnen の活用形"},"geöffnet":{"base":"öffnen","tag":"öffnen の活用形"},"schließe":{"base":"schließen","tag":"schließen の活用形"},"schließt":{"base":"schließen","tag":"schließen の活用形"},"geschlossen":{"base":"schließen","tag":"schließen の活用形"},"ziehe":{"base":"ziehen","tag":"ziehen の活用形"},"ziehst":{"base":"ziehen","tag":"ziehen の活用形"},"zieht":{"base":"ziehen","tag":"ziehen の活用形"},"zog":{"base":"ziehen","tag":"ziehen の活用形"},"zogen":{"base":"ziehen","tag":"ziehen の活用形"},"gezogen":{"base":"ziehen","tag":"ziehen の活用形"},"falle":{"base":"fallen","tag":"fallen の活用形"},"fällst":{"base":"fallen","tag":"fallen の活用形"},"fällt":{"base":"fallen","tag":"fallen の活用形"},"fiel":{"base":"fallen","tag":"fallen の活用形"},"fielen":{"base":"fallen","tag":"fallen の活用形"},"verliere":{"base":"verlieren","tag":"verlieren の活用形"},"verlierst":{"base":"verlieren","tag":"verlieren の活用形"},"verliert":{"base":"verlieren","tag":"verlieren の活用形"},"verlor":{"base":"verlieren","tag":"verlieren の活用形"},"verloren":{"base":"verlieren","tag":"verlieren の活用形"},"gewinne":{"base":"gewinnen","tag":"gewinnen の活用形"},"gewinnst":{"base":"gewinnen","tag":"gewinnen の活用形"},"gewinnt":{"base":"gewinnen","tag":"gewinnen の活用形"},"gewann":{"base":"gewinnen","tag":"gewinnen の活用形"},"gewonnen":{"base":"gewinnen","tag":"gewinnen の活用形"},"vergesse":{"base":"vergessen","tag":"vergessen の活用形"},"vergisst":{"base":"vergessen","tag":"vergessen の活用形"},"vergaß":{"base":"vergessen","tag":"vergessen の活用形"},"vergaßen":{"base":"vergessen","tag":"vergessen の活用形"},"erinnere":{"base":"erinnern","tag":"erinnern の活用形"},"erinnerst":{"base":"erinnern","tag":"erinnern の活用形"},"erinnert":{"base":"erinnern","tag":"erinnern の活用形"},"erinnerte":{"base":"erinnern","tag":"erinnern の活用形"},"versuche":{"base":"versuchen","tag":"versuchen の活用形"},"versuchst":{"base":"versuchen","tag":"versuchen の活用形"},"versucht":{"base":"versuchen","tag":"versuchen の活用形"},"versuchte":{"base":"versuchen","tag":"versuchen の活用形"},"entscheide":{"base":"entscheiden","tag":"entscheiden の活用形"},"entscheidest":{"base":"entscheiden","tag":"entscheiden の活用形"},"entscheidet":{"base":"entscheiden","tag":"entscheiden の活用形"},"entschied":{"base":"entscheiden","tag":"entscheiden の活用形"},"entschieden":{"base":"entscheiden","tag":"entscheiden の活用形"},"erzähle":{"base":"erzählen","tag":"erzählen の活用形"},"erzählst":{"base":"erzählen","tag":"erzählen の活用形"},"erzählt":{"base":"erzählen","tag":"erzählen の活用形"},"erzählte":{"base":"erzählen","tag":"erzählen の活用形"},"bekomme":{"base":"bekommen","tag":"bekommen の活用形"},"bekommst":{"base":"bekommen","tag":"bekommen の活用形"},"bekommt":{"base":"bekommen","tag":"bekommen の活用形"},"bekam":{"base":"bekommen","tag":"bekommen の活用形"},"bekamen":{"base":"bekommen","tag":"bekommen の活用形"},"bestelle":{"base":"bestellen","tag":"bestellen の活用形"},"bestellst":{"base":"bestellen","tag":"bestellen の活用形"},"bestellt":{"base":"bestellen","tag":"bestellen の活用形"},"bestellte":{"base":"bestellen","tag":"bestellen の活用形"},"besuche":{"base":"besuchen","tag":"besuchen の活用形"},"besuchst":{"base":"besuchen","tag":"besuchen の活用形"},"besucht":{"base":"besuchen","tag":"besuchen の活用形"},"besuchte":{"base":"besuchen","tag":"besuchen の活用形"},"benutze":{"base":"benutzen","tag":"benutzen の活用形"},"benutzt":{"base":"benutzen","tag":"benutzen の活用形"},"benutzte":{"base":"benutzen","tag":"benutzen の活用形"},"bedeute":{"base":"bedeuten","tag":"bedeuten の活用形"},"bedeutest":{"base":"bedeuten","tag":"bedeuten の活用形"},"bedeutet":{"base":"bedeuten","tag":"bedeuten の活用形"},"bedeutete":{"base":"bedeuten","tag":"bedeuten の活用形"},"heiße":{"base":"heißen","tag":"heißen の活用形"},"heißt":{"base":"heißen","tag":"heißen の活用形"},"hieß":{"base":"heißen","tag":"heißen の活用形"},"hießen":{"base":"heißen","tag":"heißen の活用形"},"geheißen":{"base":"heißen","tag":"heißen の活用形"},"freue":{"base":"freuen","tag":"freuen の活用形"},"freust":{"base":"freuen","tag":"freuen の活用形"},"freut":{"base":"freuen","tag":"freuen の活用形"},"freute":{"base":"freuen","tag":"freuen の活用形"},"gefreut":{"base":"freuen","tag":"freuen の活用形"},"interessiere":{"base":"interessieren","tag":"interessieren の活用形"},"interessierst":{"base":"interessieren","tag":"interessieren の活用形"},"interessiert":{"base":"interessieren","tag":"interessieren の活用形"},"treffe":{"base":"treffen","tag":"treffen の活用形"},"triffst":{"base":"treffen","tag":"treffen の活用形"},"trifft":{"base":"treffen","tag":"treffen の活用形"},"traf":{"base":"treffen","tag":"treffen の活用形"},"trafen":{"base":"treffen","tag":"treffen の活用形"},"getroffen":{"base":"treffen","tag":"treffen の活用形"},"rufe":{"base":"rufen","tag":"rufen の活用形"},"rufst":{"base":"rufen","tag":"rufen の活用形"},"ruft":{"base":"rufen","tag":"rufen の活用形"},"rief":{"base":"rufen","tag":"rufen の活用形"},"riefen":{"base":"rufen","tag":"rufen の活用形"},"gerufen":{"base":"rufen","tag":"rufen の活用形"},"schenke":{"base":"schenken","tag":"schenken の活用形"},"schenkst":{"base":"schenken","tag":"schenken の活用形"},"schenkt":{"base":"schenken","tag":"schenken の活用形"},"schenkte":{"base":"schenken","tag":"schenken の活用形"},"geschenkt":{"base":"schenken","tag":"schenken の活用形"},"schicke":{"base":"schicken","tag":"schicken の活用形"},"schickst":{"base":"schicken","tag":"schicken の活用形"},"schickt":{"base":"schicken","tag":"schicken の活用形"},"schickte":{"base":"schicken","tag":"schicken の活用形"},"geschickt":{"base":"schicken","tag":"schicken の活用形"},"leihe":{"base":"leihen","tag":"leihen の活用形"},"leihst":{"base":"leihen","tag":"leihen の活用形"},"leiht":{"base":"leihen","tag":"leihen の活用形"},"lieh":{"base":"leihen","tag":"leihen の活用形"},"geliehen":{"base":"leihen","tag":"leihen の活用形"},"tue":{"base":"tun","tag":"tun の活用形"},"tust":{"base":"tun","tag":"tun の活用形"},"tut":{"base":"tun","tag":"tun の活用形"},"tat":{"base":"tun","tag":"tun の活用形"},"taten":{"base":"tun","tag":"tun の活用形"},"getan":{"base":"tun","tag":"tun の活用形"},"scheine":{"base":"scheinen","tag":"scheinen の活用形"},"scheinst":{"base":"scheinen","tag":"scheinen の活用形"},"scheint":{"base":"scheinen","tag":"scheinen の活用形"},"schien":{"base":"scheinen","tag":"scheinen の活用形"},"geschienen":{"base":"scheinen","tag":"scheinen の活用形"},"fehle":{"base":"fehlen","tag":"fehlen の活用形"},"fehlst":{"base":"fehlen","tag":"fehlen の活用形"},"fehlt":{"base":"fehlen","tag":"fehlen の活用形"},"fehlte":{"base":"fehlen","tag":"fehlen の活用形"},"gefehlt":{"base":"fehlen","tag":"fehlen の活用形"},"stimme":{"base":"stimmen","tag":"stimmen の活用形"},"stimmst":{"base":"stimmen","tag":"stimmen の活用形"},"stimmt":{"base":"stimmen","tag":"stimmen の活用形"},"stimmte":{"base":"stimmen","tag":"stimmen の活用形"},"gestimmt":{"base":"stimmen","tag":"stimmen の活用形"},"regnet":{"base":"regnen","tag":"regnen の活用形"},"regnete":{"base":"regnen","tag":"regnen の活用形"},"geregnet":{"base":"regnen","tag":"regnen の活用形"},"schneit":{"base":"schneien","tag":"schneien の活用形"},"schneite":{"base":"schneien","tag":"schneien の活用形"},"geschneit":{"base":"schneien","tag":"schneien の活用形"},"sterbe":{"base":"sterben","tag":"sterben の活用形"},"stirbst":{"base":"sterben","tag":"sterben の活用形"},"stirbt":{"base":"sterben","tag":"sterben の活用形"},"starb":{"base":"sterben","tag":"sterben の活用形"},"gestorben":{"base":"sterben","tag":"sterben の活用形"},"wachse":{"base":"wachsen","tag":"wachsen の活用形"},"wächst":{"base":"wachsen","tag":"wachsen の活用形"},"wuchs":{"base":"wachsen","tag":"wachsen の活用形"},"gewachsen":{"base":"wachsen","tag":"wachsen の活用形"},"dauere":{"base":"dauern","tag":"dauern の活用形"},"dauerst":{"base":"dauern","tag":"dauern の活用形"},"dauert":{"base":"dauern","tag":"dauern の活用形"},"dauerte":{"base":"dauern","tag":"dauern の活用形"},"gedauert":{"base":"dauern","tag":"dauern の活用形"}};
+  const IDIOMS = [{"p":"wie geht es","m":"お元気ですか？／調子はどうですか？","n":"Wie geht es dir / Ihnen?（直訳：それはどのように行きますか）"},{"p":"es gibt","m":"〜がある・存在する","n":"後ろの名詞は必ず4格（Akkusativ）をとる"},{"p":"zum beispiel","m":"例えば","n":"略記: z. B. (zu + dem Beispiel)"},{"p":"auf wiedersehen","m":"さようなら（また会いましょう）","n":"丁寧な別れの挨拶"},{"p":"guten morgen","m":"おはようございます","n":"4格（Ich wünsche Ihnen einen guten Morgen の省略）"},{"p":"guten tag","m":"こんにちは","n":"4格（日中の挨拶）"},{"p":"guten abend","m":"こんばんは","n":"4格（夕〜夜の挨拶）"},{"p":"gute nacht","m":"おやすみなさい","n":"die Nacht の女性4格"},{"p":"vielen dank","m":"本当にありがとうございます","n":"der Dank の男性4格"},{"p":"bitte schön","m":"どういたしまして／どうぞ","n":""},{"p":"kein problem","m":"問題ありません・大丈夫です","n":""},{"p":"es tut mir leid","m":"ごめんなさい・残念です","n":"直訳：それは私に苦痛を与える"},{"p":"ich möchte","m":"私は〜したい／〜をいただきたい","n":"注文・依頼の定番（mögenの接続法II式）"},{"p":"ich hätte gern","m":"〜をいただきたいのですが","n":"レストランや店での丁寧な注文表現"},{"p":"wie bitte","m":"えっ？／もう一度お願いします","n":"聞き返すときの丁寧表現"},{"p":"auf jeden fall","m":"絶対に・間違いなく","n":"jeden Fall は男性4格"},{"p":"auf keinen fall","m":"決して〜ない・絶対にダメ","n":""},{"p":"ab und zu","m":"ときどき・たまに","n":""},{"p":"hin und her","m":"あちこちへ・行ったり来たり","n":""},{"p":"im moment","m":"今のところ・現在","n":"in + dem Moment (3格)"},{"p":"zur zeit","m":"現在・目下","n":"zu + der Zeit (3格)"},{"p":"vor allem","m":"とりわけ・何よりも","n":""},{"p":"zum glück","m":"幸いなことに","n":"zu + dem Glück (3格)"},{"p":"keine ahnung","m":"さっぱりわからない・見当もつかない","n":"die Ahnung=予感・見当"},{"p":"zu hause","m":"家に・自宅で（静）","n":"古語の3格語尾 -e が残った慣用句"},{"p":"nach hause","m":"家へ・帰宅して（動）","n":"方向を表す nach + Hause"},{"p":"am besten","m":"一番よく・最高に","n":"gut の最上級（副詞的）"},{"p":"gar nicht","m":"まったく〜ない","n":"強い否定"},{"p":"noch nicht","m":"まだ〜ない","n":""},{"p":"nicht mehr","m":"もう〜ない","n":""},{"p":"eine rolle spielen","m":"重要な役割を果たす","n":""},{"p":"recht haben","m":"正しい・もっともだ","n":"Du hast Recht = 君の言う通りだ"},{"p":"lust haben","m":"〜する気がある","n":"Ich habe Lust auf + 4格"},{"p":"angst haben","m":"恐れている・怖い","n":"Angst haben vor + 3格"},{"p":"zeit haben","m":"時間がある","n":""},{"p":"bescheid sagen","m":"知らせる・連絡する","n":""},{"p":"tut mir leid","m":"ごめんなさい","n":"Es tut mir leid の口語省略"}];
+  const DICT_KEYS = Object.keys(DICT);
+
+  const PREP_CASE = {
+    "für":"4格","durch":"4格","gegen":"4格","ohne":"4格","um":"4格","bis":"4格",
+    "aus":"3格","bei":"3格","mit":"3格","nach":"3格","seit":"3格","von":"3格","zu":"3格","gegenüber":"3格","außer":"3格",
+    "am":"3格","im":"3格","zum":"3格","zur":"3格","vom":"3格","beim":"3格",
+    "ins":"4格","ans":"4格","aufs":"4格","fürs":"4格",
+    "wegen":"2格","trotz":"2格","während":"2格","statt":"2格","anstatt":"2格",
+    "in":"3/4格","an":"3/4格","auf":"3/4格","über":"3/4格","unter":"3/4格","vor":"3/4格","hinter":"3/4格","neben":"3/4格","zwischen":"3/4格"
+  };
+  const ART_CASE_HINT = {
+    "den": { m:"4格", pl:"3格" }, "dem": { m:"3格", n:"3格" }, "des": { m:"2格", n:"2格" },
+    "der": { m:"1格", f:"2/3格", pl:"2格" }, "die": { f:"1/4格", pl:"1/4格" }, "das": { n:"1/4格" },
+    "einen": { m:"4格" }, "einem": { m:"3格", n:"3格" }, "einer": { f:"2/3格" },
+    "eines": { m:"2格", n:"2格" }, "ein": { m:"1格", n:"1/4格" }, "eine": { f:"1/4格" },
+    "keinen": { m:"4格", pl:"3格" }, "keinem": { m:"3格", n:"3格" }, "keiner": { f:"2/3格", pl:"2格" },
+    "kein": { m:"1格", n:"1/4格" }, "keine": { f:"1/4格", pl:"1/4格" },
+    "meinen": { m:"4格", pl:"3格" }, "meinem": { m:"3格", n:"3格" }, "meiner": { f:"2/3格", pl:"2格" },
+    "deinen": { m:"4格", pl:"3格" }, "deinem": { m:"3格", n:"3格" },
+    "seinen": { m:"4格", pl:"3格" }, "seinem": { m:"3格", n:"3格" },
+    "diesen": { m:"4格", pl:"3格" }, "diesem": { m:"3格", n:"3格" }
+  };
+
+  // --- Safe Storage Wrapper ---
+  const memStore = {};
+  function storeGet(k, fallback) {
+    try {
+      const v = window.localStorage.getItem(k);
+      return v === null ? fallback : JSON.parse(v);
+    } catch (e) {
+      return k in memStore ? memStore[k] : fallback;
+    }
+  }
+  function storeSet(k, v) {
+    memStore[k] = v;
+    try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+
+  let vocab = storeGet("wl_vocab_v1", []);
+  let settings = Object.assign(
+    { gtKey: "", geminiKey: "", geminiModel: "", autoAi: true },
+    storeGet("wl_settings_v2", storeGet("wl_settings_v1", {}))
+  );
+  let selectedChipIdx = -1;
+  let selectedAiChipIdx = -1;
+  let vocabFilter = "all";
+  let lastProcessed = null;
+  let apiTimer = null;
+  let apiAbort = null;
+  const aiCache = new Map();
+  let currentAiData = null;
+  let currentGtText = "";
+
+  // --- DOM ---
+  const deInput = document.getElementById("deInput");
+  const liveOutput = document.getElementById("liveOutput");
+  const localSlot = document.getElementById("localSlot");
+  const apiResultSlot = document.getElementById("apiResultSlot");
+  const footerSlot = document.getElementById("footerSlot");
+  const clearBtn = document.getElementById("clearBtn");
+  const speakBtn = document.getElementById("speakBtn");
+  const vocabCount = document.getElementById("vocabCount");
+  const apiDot = document.getElementById("apiDot");
+  const vocabOverlay = document.getElementById("vocabOverlay");
+  const settingsOverlay = document.getElementById("settingsOverlay");
+  const vocabList = document.getElementById("vocabList");
+  const gtApiKeyInput = document.getElementById("gtApiKey");
+  const geminiApiKeyInput = document.getElementById("geminiApiKey");
+  const geminiModelInput = document.getElementById("geminiModel");
+  const modelSelect = document.getElementById("modelSelect");
+  const autoAiToggle = document.getElementById("autoAiToggle");
+  const apiTestStatus = document.getElementById("apiTestStatus");
+  const autoFreeModelBtn = document.getElementById("autoFreeModelBtn");
+  const debugSection = document.getElementById("debugSection");
+  const toastEl = document.getElementById("toast");
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    setTimeout(() => toastEl.classList.remove("show"), 1900);
+  }
+
+  function escHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[c]);
+  }
+
+  function updateApiDot() {
+    apiDot.classList.toggle("on", Boolean(settings.geminiKey || settings.gtKey));
+  }
+
+  function setStatusText(txt) {
+    const st = document.getElementById("apiStatus");
+    if (st) st.textContent = txt;
+  }
+
+  function fetchWithTimeout(url, options, timeoutMs) {
+    const ctrl = new AbortController();
+    const externalSignal = options && options.signal;
+    if (externalSignal) {
+      if (externalSignal.aborted) ctrl.abort();
+      else externalSignal.addEventListener("abort", () => ctrl.abort(), { once: true });
+    }
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs || 10000);
+    const merged = Object.assign({}, options || {}, { signal: ctrl.signal });
+    return fetch(url, merged).finally(() => clearTimeout(timer));
+  }
+
+  function foldUmlaut(s) {
+    return s.toLowerCase().replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ß/g, "ss");
+  }
+  function asciiToUmlautCandidates(s) {
+    const low = s.toLowerCase();
+    const out = [low];
+    if (low.includes("ae")) out.push(low.replace(/ae/g, "ä"));
+    if (low.includes("oe")) out.push(low.replace(/oe/g, "ö"));
+    if (low.includes("ue")) out.push(low.replace(/ue/g, "ü"));
+    if (low.includes("ss")) out.push(low.replace(/ss/g, "ß"));
+    return out;
+  }
+
+  function levenshtein(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 99;
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length: m + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        dp[i][j] = a[i-1] === b[j-1]
+          ? dp[i-1][j-1]
+          : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+      }
+    }
+    return dp[m][n];
+  }
+
+  function lookupWord(raw) {
+    const clean = raw.replace(/^[^A-Za-zÄÖÜäöüß]+|[^A-Za-zÄÖÜäöüß]+$/g, "");
+    if (!clean) return null;
+    const cands = asciiToUmlautCandidates(clean);
+    for (const c of cands) {
+      if (DICT[c]) return { entry: DICT[c], key: c, noteExtra: "" };
+      if (CONJ[c] && DICT[CONJ[c].base]) {
+        const info = CONJ[c];
+        return { entry: DICT[info.base], key: info.base, noteExtra: info.tag };
+      }
+    }
+    const low = clean.toLowerCase();
+    const suffixes = ["en", "em", "er", "es", "e", "st", "t", "n", "s"];
+    for (const suf of suffixes) {
+      if (low.length > suf.length + 2 && low.endsWith(suf)) {
+        const stem = low.slice(0, -suf.length);
+        if (DICT[stem]) return { entry: DICT[stem], key: stem, noteExtra: `「${DICT[stem].w}」の語尾変化 (-${suf})` };
+        if (DICT[stem + "en"]) return { entry: DICT[stem + "en"], key: stem + "en", noteExtra: `「${DICT[stem + "en"].w}」の活用形` };
+        if (DICT[stem + "n"]) return { entry: DICT[stem + "n"], key: stem + "n", noteExtra: `「${DICT[stem + "n"].w}」の活用形` };
+      }
+    }
+    return null;
+  }
+
+  function predictWords(partial, limit) {
+    const clean = partial.replace(/^[^A-Za-zÄÖÜäöüß]+|[^A-Za-zÄÖÜäöüß]+$/g, "").toLowerCase();
+    if (!clean) return [];
+    const folded = foldUmlaut(clean);
+    const cands = asciiToUmlautCandidates(clean);
+    const results = [];
+    const seen = new Set();
+
+    for (const k of DICT_KEYS) {
+      if (seen.has(k)) continue;
+      const kf = foldUmlaut(k);
+      if (cands.some(c => k.startsWith(c)) || kf.startsWith(folded)) {
+        const exact = cands.includes(k);
+        results.push({ key: k, entry: DICT[k], score: exact ? -1 : k.length - clean.length });
+        seen.add(k);
+      }
+    }
+    for (const ck of Object.keys(CONJ)) {
+      const base = CONJ[ck].base;
+      if (seen.has(base) || !DICT[base]) continue;
+      if (ck.startsWith(clean) || foldUmlaut(ck).startsWith(folded)) {
+        results.push({ key: base, entry: DICT[base], score: 20 + ck.length, matchedForm: ck });
+        seen.add(base);
+      }
+    }
+    if (results.length < limit && clean.length >= 2) {
+      for (const k of DICT_KEYS) {
+        if (seen.has(k)) continue;
+        const kf = foldUmlaut(k);
+        if (kf.includes(folded)) {
+          results.push({ key: k, entry: DICT[k], score: 50 + k.length });
+          seen.add(k);
+        } else if (clean.length >= 3) {
+          const dist = levenshtein(folded, kf);
+          if (dist <= 2) {
+            results.push({ key: k, entry: DICT[k], score: 70 + dist * 10 });
+            seen.add(k);
+          }
+        }
+      }
+    }
+    results.sort((a, b) => a.score - b.score);
+    return results.slice(0, limit);
+  }
+
+  function normalizeGenderCode(g) {
+    const s = String(g || "").toLowerCase();
+    if (s === "m" || s.includes("男") || s === "der") return "m";
+    if (s === "f" || s.includes("女") || s === "die") return "f";
+    if (s === "n" || s.includes("中") || s === "das") return "n";
+    if (s === "pl" || s.includes("複")) return "pl";
+    return "";
+  }
+  function genderBadgeClass(g) {
+    const c = normalizeGenderCode(g);
+    if (c === "m") return "b-m";
+    if (c === "f") return "b-f";
+    if (c === "n") return "b-n";
+    if (c === "pl") return "b-pl";
+    return "b-pos";
+  }
+  function genderLabel(g) {
+    const c = normalizeGenderCode(g);
+    if (c === "m") return "男性";
+    if (c === "f") return "女性";
+    if (c === "n") return "中性";
+    if (c === "pl") return "複数";
+    return "";
+  }
+
+  function isSaved(word) {
+    return vocab.some(v => v.w.toLowerCase() === String(word || "").toLowerCase());
+  }
+
+  function toggleSaveEntry(obj) {
+    if (!obj || !obj.w) return;
+    const idx = vocab.findIndex(v => v.w.toLowerCase() === obj.w.toLowerCase());
+    if (idx >= 0) {
+      vocab.splice(idx, 1);
+      showToast(`「${obj.w}」を単語帳から削除しました`);
+    } else {
+      vocab.unshift({
+        w: obj.w, art: obj.art || "", g: normalizeGenderCode(obj.g),
+        pos: obj.pos || "", m: obj.m || "", n: obj.n || ""
+      });
+      showToast(`「${obj.w}」を単語帳に保存しました`);
+    }
+    storeSet("wl_vocab_v1", vocab);
+    updateVocabCount();
+    // Re-render local and AI views without discarding current AI results or re-fetching
+    renderLocalOnly(deInput.value);
+    if (currentAiData || currentGtText) renderAiSlot(currentAiData, currentGtText);
+  }
+
+  function updateVocabCount() { vocabCount.textContent = String(vocab.length); }
+
+  function renderPredictionGrid(preds, title, replaceLastWord) {
+    if (!preds.length) return "";
+    const cards = preds.map(p => {
+      const e = p.entry || p;
+      const gCode = normalizeGenderCode(e.g || e.gender);
+      const art = e.art || e.article || "";
+      const w = e.w || e.word || "";
+      const m = e.m || e.meaning || "";
+      const artHtml = art ? `<span class="${genderBadgeClass(gCode)}" style="padding:0 4px;border-radius:4px;font-size:10.5px;">${escHtml(art)}</span>` : "";
+      const insertWord = p.matchedForm || w;
+      return `<button class="pred-card" type="button" data-complete="${escHtml(insertWord)}" data-replace-last="${replaceLastWord ? "1" : "0"}">
+        <div class="pred-w">${artHtml}<span>${escHtml(w)}</span></div>
+        <div class="pred-m">${escHtml(m)}</div>
+      </button>`;
+    }).join("");
+    return `<div class="pred-section">
+      <div class="pred-label">💡 ${escHtml(title)}（タップで補完）</div>
+      <div class="pred-grid">${cards}</div>
+    </div>`;
+  }
+
+  function renderFooter(text, statusLabel) {
+    if (!text) { footerSlot.innerHTML = ""; return; }
+    const gtUrl = "https://translate.google.com/?sl=de&tl=ja&text=" + encodeURIComponent(text) + "&op=translate";
+    const aiBtn = settings.geminiKey
+      ? `<button class="ai-trigger-btn" type="button" id="manualAiBtn">✨ AI詳細解析</button>`
+      : `<button class="ai-trigger-btn" type="button" id="setupAiBtn">⚙️ AIキーを設定</button>`;
+    const st = statusLabel || (settings.geminiKey ? "ローカル表示済" : "ローカル即時解析");
+    footerSlot.innerHTML = `<div class="action-footer">
+      <div class="footer-left">
+        <a class="gt-link" href="${gtUrl}" target="_blank" rel="noopener noreferrer">🌐 Google翻訳 ↗</a>
+        ${aiBtn}
+      </div>
+      <span style="font-size:11px; color:var(--text-muted);" id="apiStatus">${escHtml(st)}</span>
+    </div>`;
+  }
+
+  function renderEmpty() {
+    localSlot.innerHTML = `<div class="empty-guide">
+      1文字打つたびに、すぐここに意味・性・格・予想単語が出ます
+      <div class="legend">
+        <span class="lg-m">der 男性</span>
+        <span class="lg-f">die 女性</span>
+        <span class="lg-n">das 中性</span>
+        <span class="lg-pl">die 複数</span>
+      </div>
+    </div>`;
+    apiResultSlot.innerHTML = "";
+    footerSlot.innerHTML = "";
+  }
+
+  function renderSingleWord(raw) {
+    const hit = lookupWord(raw);
+    const preds = predictWords(raw, 6).filter(p => !hit || p.key !== hit.key);
+    let html = "";
+
+    if (hit) {
+      const e = hit.entry;
+      const saved = isSaved(e.w);
+      const artBadge = e.art ? `<span class="word-art ${genderBadgeClass(e.g)}">${escHtml(e.art)}</span>` : "";
+      const gBadge = e.g ? `<span class="badge ${genderBadgeClass(e.g)}">${genderLabel(e.g)}</span>` : "";
+      const plBadge = e.pl && e.pl !== "-" ? `<span class="badge b-pos">複: die ${escHtml(e.pl)}</span>` : "";
+      const formBadge = e.f ? `<span class="badge b-case">${escHtml(e.f)}</span>` : "";
+      const extraBadge = hit.noteExtra ? `<span class="badge b-pred">${escHtml(hit.noteExtra)}</span>` : "";
+
+      html += `<div class="word-head">
+        <div class="word-title-group">
+          ${artBadge}
+          <span class="word-main">${escHtml(e.w)}</span>
+          <span class="badge b-pos">${escHtml(e.pos)}</span>
+          ${gBadge}
+        </div>
+        <button class="save-btn ${saved ? "saved" : ""}" type="button" data-save-key="${escHtml(hit.key)}">
+          ${saved ? "✓ 保存済" : "+ 単語帳"}
+        </button>
+      </div>
+      <div class="word-meaning">${escHtml(e.m)}</div>
+      <div class="word-meta">${plBadge}${formBadge}${extraBadge}</div>
+      ${e.n ? `<div class="word-note">📝 ${escHtml(e.n)}</div>` : ""}`;
+
+      if (preds.length) html += renderPredictionGrid(preds.slice(0, 4), "関連・予想される単語", false);
+    } else {
+      const allPreds = predictWords(raw, 6);
+      if (allPreds.length) {
+        html += `<div style="font-size:12.5px; color:var(--text-sub); margin-bottom:4px;">
+          「<strong>${escHtml(raw)}</strong>」に完全一致する語は未確定です
+        </div>`;
+        html += renderPredictionGrid(allPreds, "予想される単語", false);
+      } else {
+        html += `<div style="font-size:13px; color:var(--text-sub);">
+          「<strong>${escHtml(raw)}</strong>」は内蔵辞書に見つかりませんでした。${settings.geminiKey ? "AIで解析できます。" : "AI設定またはGoogle翻訳で確認できます。"}
+        </div>`;
+      }
+    }
+    localSlot.innerHTML = html;
+  }
+
+  function renderSentence(text) {
+    const rawTokens = text.trim().split(/\s+/).filter(Boolean);
+    const lowText = text.toLowerCase();
+    const matchedIdioms = IDIOMS.filter(id => lowText.includes(id.p));
+
+    const tokens = rawTokens.map(tok => {
+      const hit = lookupWord(tok);
+      return { raw: tok, clean: tok.replace(/^[^A-Za-zÄÖÜäöüß]+|[^A-Za-zÄÖÜäöüß]+$/g, ""), hit, inferredCase: "" };
+    });
+
+    for (let i = 0; i < tokens.length; i++) {
+      const cur = tokens[i];
+      const prev = i > 0 ? tokens[i - 1] : null;
+      const prev2 = i > 1 ? tokens[i - 2] : null;
+      const prevClean = prev ? prev.clean.toLowerCase() : "";
+      const prev2Clean = prev2 ? prev2.clean.toLowerCase() : "";
+
+      if (cur.hit && cur.hit.entry.pos.includes("名詞")) {
+        const g = cur.hit.entry.g;
+        if (prev && ART_CASE_HINT[prevClean] && ART_CASE_HINT[prevClean][g]) {
+          cur.inferredCase = ART_CASE_HINT[prevClean][g];
+        }
+        if (prev && PREP_CASE[prevClean]) {
+          cur.inferredCase = PREP_CASE[prevClean];
+        } else if (prev2 && PREP_CASE[prev2Clean]) {
+          const pc = PREP_CASE[prev2Clean];
+          if (pc !== "3/4格" || !cur.inferredCase) cur.inferredCase = pc;
+        }
+      }
+    }
+
+    if (selectedChipIdx >= tokens.length) selectedChipIdx = -1;
+
+    let html = "";
+    if (matchedIdioms.length) {
+      html += matchedIdioms.map(id => `<div class="idiom-box">
+        <strong>成句: ${escHtml(id.p)}</strong> ＝ ${escHtml(id.m)}
+        ${id.n ? `<div style="font-size:11.5px; color:var(--text-sub); margin-top:2px;">${escHtml(id.n)}</div>` : ""}
+      </div>`).join("");
+    }
+
+    html += `<div class="chips-row">`;
+    tokens.forEach((t, idx) => {
+      const e = t.hit ? t.hit.entry : null;
+      const gCls = e && e.g ? `g-${e.g}` : "";
+      const actCls = idx === selectedChipIdx ? "active" : "";
+      const shortM = e ? e.m.split("・")[0].split("／")[0].split("/")[0].replace(/（.*?）/g, "").trim() : "？";
+      const caseDot = t.inferredCase ? `<span class="tok-case-dot">${escHtml(t.inferredCase)}</span>` : "";
+      html += `<button class="tok-chip ${gCls} ${actCls}" type="button" data-chip-idx="${idx}">
+        <div class="tok-top"><span>${escHtml(t.raw)}</span>${caseDot}</div>
+        <div class="tok-sub">${escHtml(shortM)}</div>
+      </button>`;
+    });
+    html += `</div>`;
+
+    if (selectedChipIdx >= 0 && tokens[selectedChipIdx]) {
+      const sel = tokens[selectedChipIdx];
+      if (sel.hit) {
+        const e = sel.hit.entry;
+        const saved = isSaved(e.w);
+        html += `<div class="detail-drawer">
+          <div class="word-head">
+            <div class="word-title-group">
+              ${e.art ? `<span class="badge ${genderBadgeClass(e.g)}">${escHtml(e.art)} ${genderLabel(e.g)}</span>` : ""}
+              <strong>${escHtml(e.w)}</strong>
+              <span class="badge b-pos">${escHtml(e.pos)}</span>
+              ${sel.inferredCase ? `<span class="badge b-case">推定: ${escHtml(sel.inferredCase)}</span>` : ""}
+            </div>
+            <button class="save-btn ${saved ? "saved" : ""}" type="button" data-save-key="${escHtml(sel.hit.key)}">
+              ${saved ? "✓ 保存済" : "+ 単語帳"}
+            </button>
+          </div>
+          <div style="font-weight:700; margin-top:4px; font-size:14px;">${escHtml(e.m)}</div>
+          <div style="font-size:11.5px; color:var(--text-sub); margin-top:3px;">
+            ${e.pl && e.pl !== "-" ? `複数: die ${escHtml(e.pl)}　` : ""}
+            ${e.f ? `変化: ${escHtml(e.f)}　` : ""}
+            ${sel.hit.noteExtra ? `${escHtml(sel.hit.noteExtra)}　` : ""}
+            ${e.n ? escHtml(e.n) : ""}
+          </div>
+        </div>`;
+      } else {
+        html += `<div class="detail-drawer">「<strong>${escHtml(sel.raw)}</strong>」は内蔵辞書に未登録です。</div>`;
+      }
+    }
+
+    const gloss = tokens.map(t => {
+      if (!t.hit) return `[${t.raw}]`;
+      return t.hit.entry.m.split("／")[0].split("/")[0].replace(/（.*?）/g, "").trim();
+    }).join(" / ");
+    html += `<div class="literal-box"><strong>ローカル逐語訳:</strong>${escHtml(gloss)}</div>`;
+
+    const endsWithSpace = /\s$/.test(text);
+    const lastTok = tokens[tokens.length - 1];
+    if (!endsWithSpace && lastTok && !lastTok.hit) {
+      const lastPreds = predictWords(lastTok.clean, 6);
+      if (lastPreds.length) {
+        html += renderPredictionGrid(lastPreds, `「${lastTok.clean}」の予想される単語`, true);
+      }
+    }
+
+    localSlot.innerHTML = html;
+  }
+
+  function renderLocalOnly(val) {
+    const trimmed = val.trim();
+    if (!trimmed) { renderEmpty(); return; }
+    if (!/\s+/.test(trimmed)) renderSingleWord(trimmed);
+    else renderSentence(val);
+  }
+
+  function renderAiSlot(data, gtText) {
+    let html = "";
+    if (gtText) {
+      html += `<div class="ai-card" style="background:#f8fafc;">
+        <div class="ai-head"><span class="ai-tag" style="color:var(--primary);">🌐 GOOGLE 翻訳</span></div>
+        <div style="font-size:14.5px; font-weight:700;">${escHtml(gtText)}</div>
+      </div>`;
+    }
+    if (data) {
+      currentAiData = data;
+      currentGtText = gtText || "";
+      const tokens = Array.isArray(data.tokens) ? data.tokens : [];
+      const idioms = Array.isArray(data.idioms) ? data.idioms : [];
+      const preds = Array.isArray(data.predictions) ? data.predictions : [];
+
+      html += `<div class="ai-card">
+        <div class="ai-head">
+          <span class="ai-tag">✨ GEMINI AI 逐語・文法解析</span>
+          <span class="badge b-ai">${escHtml(settings.geminiModel || "Gemini")}</span>
+        </div>`;
+      if (data.natural_ja) html += `<div class="ai-nat">${escHtml(data.natural_ja)}</div>`;
+      if (data.literal_ja) html += `<div class="ai-lit"><strong>語順直訳:</strong> ${escHtml(data.literal_ja)}</div>`;
+      if (idioms.length) {
+        html += idioms.map(id => `<div class="idiom-box" style="margin-bottom:6px;">
+          <strong>成句: ${escHtml(id.phrase)}</strong> ＝ ${escHtml(id.meaning)}
+          ${id.note ? `<div style="font-size:11.5px; color:var(--text-sub);">${escHtml(id.note)}</div>` : ""}
+        </div>`).join("");
+      }
+      if (tokens.length) {
+        html += `<div class="chips-row" style="margin-top:4px;">`;
+        tokens.forEach((t, i) => {
+          const g = normalizeGenderCode(t.gender || t.article);
+          const gCls = g ? `g-${g}` : "";
+          const actCls = i === selectedAiChipIdx ? "active" : "";
+          const cDot = t.case ? `<span class="tok-case-dot">${escHtml(t.case)}</span>` : "";
+          html += `<button class="tok-chip ${gCls} ${actCls}" type="button" data-ai-chip="${i}">
+            <div class="tok-top"><span>${escHtml(t.surface)}</span>${cDot}</div>
+            <div class="tok-sub">${escHtml(t.meaning)}</div>
+          </button>`;
+        });
+        html += `</div>`;
+
+        if (selectedAiChipIdx >= 0 && tokens[selectedAiChipIdx]) {
+          const sel = tokens[selectedAiChipIdx];
+          const g = normalizeGenderCode(sel.gender || sel.article);
+          const saveWord = sel.lemma || sel.surface;
+          const saved = isSaved(saveWord);
+          html += `<div class="detail-drawer" style="background:#fff; border:1px solid var(--border);">
+            <div class="word-head">
+              <div class="word-title-group">
+                ${sel.article ? `<span class="badge ${genderBadgeClass(g)}">${escHtml(sel.article)} ${genderLabel(g)}</span>` : ""}
+                <strong>${escHtml(saveWord)}</strong>
+                ${sel.pos ? `<span class="badge b-pos">${escHtml(sel.pos)}</span>` : ""}
+                ${sel.case ? `<span class="badge b-case">${escHtml(sel.case)}</span>` : ""}
+              </div>
+              <button class="save-btn ${saved ? "saved" : ""}" type="button" data-save-ai="${selectedAiChipIdx}">
+                ${saved ? "✓ 保存済" : "+ 単語帳"}
+              </button>
+            </div>
+            <div style="font-weight:700; margin-top:4px;">${escHtml(sel.meaning)}</div>
+            ${sel.note ? `<div style="font-size:11.5px; color:var(--text-sub); margin-top:3px;">${escHtml(sel.note)}</div>` : ""}
+          </div>`;
+        }
+      }
+      if (preds.length) {
+        const replaceLast = /\s+/.test(deInput.value.trim());
+        html += renderPredictionGrid(preds.slice(0, 6), "AIによる予想単語", replaceLast);
+      }
+      if (data.grammar_note) html += `<div class="ai-note">📝 ${escHtml(data.grammar_note)}</div>`;
+      html += `</div>`;
+    }
+    apiResultSlot.innerHTML = html;
+  }
+
+  function autoResize() {
+    deInput.style.height = "auto";
+    deInput.style.height = Math.min(deInput.scrollHeight, 104) + "px";
+  }
+
+  function renderLive(val, force) {
+    if (!force && val === lastProcessed) return;
+    lastProcessed = val;
+    autoResize();
+
+    const trimmed = val.trim();
+    clearBtn.classList.toggle("hidden", !trimmed);
+
+    if (!trimmed) {
+      selectedChipIdx = -1;
+      selectedAiChipIdx = -1;
+      currentAiData = null;
+      currentGtText = "";
+      renderEmpty();
+      cancelPendingApi();
+      return;
+    }
+
+    if (!/\s+/.test(trimmed)) selectedChipIdx = -1;
+    renderLocalOnly(val);
+
+    const cacheKey = `${settings.geminiModel}|${trimmed}`;
+    if (aiCache.has(cacheKey)) {
+      const cached = aiCache.get(cacheKey);
+      renderAiSlot(cached.ai, cached.gt);
+      renderFooter(trimmed, "AI解析済（キャッシュ）");
+      return;
+    }
+
+    currentAiData = null;
+    currentGtText = "";
+    selectedAiChipIdx = -1;
+    apiResultSlot.innerHTML = "";
+    renderFooter(trimmed, settings.geminiKey ? "ローカル表示済" : "ローカル即時解析");
+
+    if (settings.autoAi && (settings.geminiKey || settings.gtKey)) {
+      scheduleExternalApis(trimmed);
+    }
+  }
+
+  // --- Model Ranking & Free-tier Auto-Selection ---
+  const EXCLUDE_MODEL_RE = /(embedding|imagen|veo|tts|audio|live|aqa|bison|gecko|robotics|computer-use|deep-research|image|vision|learnlm|banana|lyria)/i;
+
+  function scoreModelForFreeTier(id) {
+    const s = id.toLowerCase();
+    let score = 100;
+    if (s.includes("flash-lite")) score -= 45;
+    else if (s.includes("flash")) score -= 30;
+    else if (s.includes("pro")) score += 20;
+
+    if (s.includes("2.5")) score -= 12;
+    else if (s.includes("2.0")) score -= 6;
+    else if (s.includes("1.5")) score -= 4;
+
+    if (/(exp|preview|thinking|001|latest)/i.test(s)) score += 10;
+    if (/2\.0-flash-exp/i.test(s)) score += 30;
+    return score;
+  }
+
+  async function fetchUsableTextModels(apiKey) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+    addLog("INFO", "モデル一覧取得開始");
+    const res = await fetchWithTimeout(url, { method: "GET" }, 10000);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = data?.error?.message || `HTTP ${res.status}`;
+      addLog("ERR", `モデル一覧取得失敗 (${res.status}): ${msg}`);
+      throw new Error(`HTTP ${res.status}: ${msg}`);
+    }
+    const usable = (data.models || [])
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+      .map(m => ({ id: (m.name || "").replace(/^models\//, ""), label: m.displayName || m.name }))
+      .filter(m => m.id.toLowerCase().includes("gemini") && !EXCLUDE_MODEL_RE.test(m.id));
+
+    usable.sort((a, b) => scoreModelForFreeTier(a.id) - scoreModelForFreeTier(b.id) || a.id.localeCompare(b.id));
+    addLog("INFO", `テキスト系Geminiモデル ${usable.length}件を抽出 (上位: ${usable.slice(0,4).map(x=>x.id).join(", ")})`);
+    return usable;
+  }
+
+  async function probeSingleModel(apiKey, modelId) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    try {
+      // Do NOT set tiny maxOutputTokens (like 2) because thinking models can fail or return empty text
+      const res = await fetchWithTimeout(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: "Reply only: OK" }] }],
+          generationConfig: { temperature: 0 }
+        })
+      }, 9000);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data.candidates) && data.candidates.length > 0) {
+        addLog("OK", `疎通成功: ${modelId} (HTTP 200)`);
+        return { ok: true, status: 200 };
+      }
+      const errMsg = data?.error?.message || `HTTP ${res.status}`;
+      addLog("WARN", `疎通不可: ${modelId} (${res.status}) ${errMsg.slice(0, 90)}`);
+      return { ok: false, status: res.status, message: errMsg };
+    } catch (err) {
+      const msg = err && err.name === "AbortError" ? "タイムアウト" : (err.message || "通信エラー");
+      addLog("WARN", `疎通例外: ${modelId} (${msg})`);
+      return { ok: false, status: 0, message: msg };
+    }
+  }
+
+  async function findWorkingFreeModel(apiKey, excludeModelId, onProgress) {
+    const models = await fetchUsableTextModels(apiKey);
+    if (!models.length) throw new Error("利用可能なテキスト系Geminiモデルが見つかりませんでした。");
+
+    // Populate dropdown too
+    modelSelect.innerHTML = models.map(m => `<option value="${escHtml(m.id)}">${escHtml(m.id)} (${escHtml(m.label)})</option>`).join("");
+    modelSelect.style.display = "block";
+
+    const candidates = models.filter(m => m.id !== excludeModelId).slice(0, 6);
+    const triedLogs = [];
+
+    for (let i = 0; i < candidates.length; i++) {
+      const m = candidates[i];
+      if (onProgress) onProgress(`疎通確認中 (${i + 1}/${candidates.length}): ${m.id} ...`);
+      const r = await probeSingleModel(apiKey, m.id);
+      if (r.ok) {
+        return { model: m.id, modelsCount: models.length };
+      }
+      triedLogs.push(`${m.id} → ${r.status || "ERR"}`);
+      // If API key itself is invalid (400/401 API_KEY_INVALID), stop immediately
+      if (r.status === 401 || /api key not valid/i.test(r.message || "")) {
+        throw new Error(`APIキーが無効です (${r.message})。キーのコピー漏れや前後の空白を確認してください。`);
+      }
+    }
+    throw new Error(`上位${candidates.length}候補すべてが応答しませんでした（${triedLogs.join(" / ")}）。しばらく待つ（無料枠レート制限）か、Google AI StudioのAPIキー状態を確認してください。`);
+  }
+
+  // --- External API Execution ---
+  function cancelPendingApi() {
+    if (apiTimer) { clearTimeout(apiTimer); apiTimer = null; }
+    if (apiAbort) { try { apiAbort.abort(); } catch (e) {} apiAbort = null; }
+  }
+
+  function scheduleExternalApis(text) {
+    cancelPendingApi();
+    if (!settings.gtKey && !settings.geminiKey) return;
+    setStatusText("AI待機中...");
+    apiTimer = setTimeout(() => runExternalApis(text), 550);
+  }
+
+  function parseJsonLoose(raw) {
+    const s = String(raw || "").trim()
+      .replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/i, "").trim();
+    const firstBrace = s.indexOf("{");
+    const lastBrace = s.lastIndexOf("}");
+    const slice = (firstBrace >= 0 && lastBrace > firstBrace) ? s.slice(firstBrace, lastBrace + 1) : s;
+    return JSON.parse(slice);
+  }
+
+  async function callGeminiAnalyze(text, signal) {
+    // Auto-select model if empty
+    if (!settings.geminiModel) {
+      setStatusText("無料枠モデルを自動探索中...");
+      const found = await findWorkingFreeModel(settings.geminiKey, "", null);
+      settings.geminiModel = found.model;
+      storeSet("wl_settings_v2", settings);
+    }
+
+    const modelId = settings.geminiModel.replace(/^models\//, "");
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(settings.geminiKey)}`;
+    const prompt = `あなたは日本語話者向けのドイツ語学習アシスタントです。
+入力テキスト: "${text}"
+以下の厳密なJSON形式のみで返答してください（前置き・コードブロック不要）。
+{
+  "natural_ja": "自然な日本語訳（書きかけ語の場合はその旨と推測訳）",
+  "literal_ja": "ドイツ語の語順に沿った逐語訳（単語の場合は原形と核心の意味）",
+  "grammar_note": "格変化・動詞活用・語順・ニュアンスの簡潔な解説（80字以内）",
+  "idioms": [{"phrase": "成句", "meaning": "意味", "note": "補足"}],
+  "tokens": [{
+    "surface": "入力中の語",
+    "lemma": "原形",
+    "pos": "名詞/動詞/形容詞/前置詞など",
+    "article": "名詞ならder/die/das、他は空文字",
+    "gender": "名詞ならm/f/n/pl、他は空文字",
+    "case": "文脈上の格(1格/2格/3格/4格)や動詞活用、不要なら空文字",
+    "meaning": "日本語の意味",
+    "note": "複数形・3基本形・格支配などの短いメモ"
+  }],
+  "predictions": [{"word": "書きかけやスペルミスがある場合の予想ドイツ語単語", "article": "der/die/das/空", "gender": "m/f/n/pl/空", "meaning": "意味"}]
+}
+注意: 入力が完全な単語・文なら predictions は空配列 [] にしてください。`;
+
+    async function doReq(useJsonMime) {
+      const genCfg = { temperature: 0.2 };
+      if (useJsonMime) genCfg.responseMimeType = "application/json";
+      addLog("INFO", `AI解析開始 model=${modelId} mime=${useJsonMime}`);
+      const res = await fetchWithTimeout(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: genCfg
+        }),
+        signal
+      }, 18000);
+      const data = await res.json().catch(() => ({}));
+      return { res, data };
+    }
+
+    let { res, data } = await doReq(true);
+    // Fallback: some models return HTTP 400 if responseMimeType is unsupported
+    if (!res.ok && res.status === 400 && /json|mime|response_mime_type/i.test(data?.error?.message || "")) {
+      addLog("WARN", "responseMimeType非対応のためプレーンJSON出力へ自動フォールバック");
+      ({ res, data } = await doReq(false));
+    }
+
+    if (!res.ok) {
+      const msg = data?.error?.message || `HTTP ${res.status}`;
+      addLog("ERR", `AI解析エラー (${res.status}): ${msg}`);
+      const err = new Error(`Geminiエラー (${res.status}): ${msg}`);
+      err.httpStatus = res.status;
+      throw err;
+    }
+
+    const rawTxt = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+    try {
+      return parseJsonLoose(rawTxt);
+    } catch (e) {
+      addLog("WARN", "JSONパース失敗、テキスト表示へフォールバック");
+      return { natural_ja: rawTxt.trim() || "応答が空でした", literal_ja: "", grammar_note: "", idioms: [], tokens: [], predictions: [] };
+    }
+  }
+
+  async function callGoogleTranslate(text, signal) {
+    const url = `https://translation.googleapis.com/language/translate/v2?key=${encodeURIComponent(settings.gtKey)}`;
+    const res = await fetchWithTimeout(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ q: text, source: "de", target: "ja", format: "text" }),
+      signal
+    }, 10000);
+    if (!res.ok) return "";
+    const data = await res.json().catch(() => ({}));
+    return data?.data?.translations?.[0]?.translatedText || "";
+  }
+
+  async function runExternalApis(text) {
+    cancelPendingApi();
+    apiAbort = new AbortController();
+    const signal = apiAbort.signal;
+    setStatusText("AI解析中...");
+
+    try {
+      const [aiData, gtText] = await Promise.all([
+        settings.geminiKey ? callGeminiAnalyze(text, signal) : Promise.resolve(null),
+        settings.gtKey ? callGoogleTranslate(text, signal) : Promise.resolve("")
+      ]);
+      if (deInput.value.trim() !== text) return;
+      const cacheKey = `${settings.geminiModel}|${text}`;
+      aiCache.set(cacheKey, { ai: aiData, gt: gtText });
+      if (aiCache.size > 60) aiCache.delete(aiCache.keys().next().value);
+      selectedAiChipIdx = -1;
+      renderAiSlot(aiData, gtText);
+      setStatusText("AI解析済");
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      const status = err && err.httpStatus ? err.httpStatus : 0;
+      setStatusText("APIエラー");
+      const canAutoSwitch = [429, 404, 403, 400].includes(status) && Boolean(settings.geminiKey);
+      apiResultSlot.innerHTML = `<div class="status-box err" style="display:block;">
+        ${escHtml(err.message || "通信に失敗しました")}
+        ${canAutoSwitch ? `<button class="retry-free-btn" type="button" id="switchFreeModelBtn">🔄 別の無料枠対応モデルへ自動切替して再解析</button>` : ""}
+      </div>`;
+    }
+  }
+
+  // --- Settings UI Handlers ---
+  function setTestStatus(type, msg) {
+    apiTestStatus.className = "status-box " + type;
+    apiTestStatus.textContent = msg;
+  }
+
+  autoFreeModelBtn.addEventListener("click", async () => {
+    const key = geminiApiKeyInput.value.trim();
+    if (!key) { setTestStatus("err", "先にGemini APIキーを入力してください。"); return; }
+    autoFreeModelBtn.disabled = true;
+    try {
+      const res = await findWorkingFreeModel(key, "", (msg) => setTestStatus("info", msg));
+      geminiModelInput.value = res.model;
+      modelSelect.value = res.model;
+      settings.geminiKey = key;
+      settings.geminiModel = res.model;
+      settings.autoAi = autoAiToggle.checked;
+      storeSet("wl_settings_v2", settings);
+      updateApiDot();
+      setTestStatus("ok", `✓ 無料枠で応答するモデル「${res.model}」を自動選択し、端末へ保存しました！（取得総数: ${res.modelsCount}件）`);
+      showToast(`「${res.model}」を設定しました`);
+    } catch (err) {
+      setTestStatus("err", err.message || "自動選択に失敗しました。");
+    } finally {
+      autoFreeModelBtn.disabled = false;
+    }
+  });
+
+  document.getElementById("fetchModelsBtn").addEventListener("click", async () => {
+    const key = geminiApiKeyInput.value.trim();
+    if (!key) { setTestStatus("err", "先にGemini APIキーを入力してください。"); return; }
+    setTestStatus("info", "利用可能なモデル一覧を取得中...");
+    try {
+      const usable = await fetchUsableTextModels(key);
+      if (!usable.length) { setTestStatus("err", "利用可能なテキスト系Geminiモデルがありません。"); return; }
+      modelSelect.innerHTML = usable.map(m => `<option value="${escHtml(m.id)}">${escHtml(m.id)} (${escHtml(m.label)})</option>`).join("");
+      modelSelect.style.display = "block";
+      modelSelect.value = usable[0].id;
+      geminiModelInput.value = usable[0].id;
+      setTestStatus("ok", `✓ ${usable.length}件を取得しました（無料枠向き優先順）。「接続テスト」で確認できます。`);
+    } catch (err) {
+      setTestStatus("err", "取得失敗: " + (err.message || "通信エラー"));
+    }
+  });
+
+  modelSelect.addEventListener("change", () => {
+    if (modelSelect.value) geminiModelInput.value = modelSelect.value;
+  });
+
+  document.getElementById("testApiBtn").addEventListener("click", async () => {
+    const key = geminiApiKeyInput.value.trim();
+    const model = (geminiModelInput.value.trim()).replace(/^models\//, "");
+    if (!key) { setTestStatus("err", "Gemini APIキーを入力してください。"); return; }
+    if (!model) { setTestStatus("err", "モデルIDが空です。「✨ 無料枠で使えるモデルを自動選択」を押してください。"); return; }
+    setTestStatus("info", `モデル「${model}」へ接続テスト中...`);
+    const r = await probeSingleModel(key, model);
+    if (r.ok) {
+      setTestStatus("ok", `✓ 接続成功！（モデル: ${model} / HTTP 200）\n下の「設定をこの端末に保存」を押してください。`);
+    } else {
+      setTestStatus("err", `接続失敗 (${r.status || "ERR"}): ${r.message || "エラー"}\n※「✨ 無料枠で使えるモデルを自動選択」を押すと使えるモデルを自動探索します。`);
+    }
+  });
+
+  // --- Main Input & Delegated Click Events ---
+  ["input", "keyup", "change", "compositionupdate", "compositionend"].forEach(ev => {
+    deInput.addEventListener(ev, () => renderLive(deInput.value, false));
+  });
+
+  let pollId = null;
+  deInput.addEventListener("focus", () => {
+    if (pollId) clearInterval(pollId);
+    pollId = setInterval(() => renderLive(deInput.value, false), 120);
+  });
+  deInput.addEventListener("blur", () => {
+    if (pollId) { clearInterval(pollId); pollId = null; }
+    renderLive(deInput.value, false);
+  });
+
+  clearBtn.addEventListener("click", () => {
+    deInput.value = "";
+    deInput.focus();
+    renderLive("", true);
+  });
+
+  speakBtn.addEventListener("click", () => {
+    const txt = deInput.value.trim();
+    if (!txt) { showToast("読み上げるドイツ語を入力してください"); return; }
+    if (!("speechSynthesis" in window)) { showToast("このブラウザは音声読み上げ非対応です"); return; }
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = "de-DE";
+      u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      showToast("音声再生に失敗しました");
+    }
+  });
+
+  liveOutput.addEventListener("click", async (e) => {
+    const switchBtn = e.target.closest("#switchFreeModelBtn");
+    if (switchBtn && settings.geminiKey) {
+      switchBtn.disabled = true;
+      switchBtn.textContent = "別の無料枠対応モデルを探索中...";
+      try {
+        const found = await findWorkingFreeModel(settings.geminiKey, settings.geminiModel, (m) => {
+          switchBtn.textContent = m;
+        });
+        settings.geminiModel = found.model;
+        storeSet("wl_settings_v2", settings);
+        showToast(`「${found.model}」に切り替えました`);
+        const txt = deInput.value.trim();
+        if (txt) runExternalApis(txt);
+      } catch (err) {
+        apiResultSlot.innerHTML = `<div class="status-box err" style="display:block;">${escHtml(err.message || "切替に失敗しました")}</div>`;
+      }
+      return;
+    }
+    const manualAi = e.target.closest("#manualAiBtn");
+    if (manualAi) {
+      const txt = deInput.value.trim();
+      if (txt) runExternalApis(txt);
+      return;
+    }
+    const setupAi = e.target.closest("#setupAiBtn");
+    if (setupAi) { openSettings(); return; }
+
+    const predBtn = e.target.closest("[data-complete]");
+    if (predBtn) {
+      const word = predBtn.getAttribute("data-complete");
+      const replaceLast = predBtn.getAttribute("data-replace-last") === "1";
+      if (replaceLast) {
+        const parts = deInput.value.trimEnd().split(/\s+/);
+        parts[parts.length - 1] = word;
+        deInput.value = parts.join(" ") + " ";
+      } else {
+        deInput.value = word;
+      }
+      deInput.focus();
+      renderLive(deInput.value, true);
+      return;
+    }
+    // Bugfix: tapping local chip only re-renders localSlot, preserving AI slot without re-calling API!
+    const chipBtn = e.target.closest("[data-chip-idx]");
+    if (chipBtn) {
+      const idx = parseInt(chipBtn.getAttribute("data-chip-idx"), 10);
+      selectedChipIdx = (selectedChipIdx === idx) ? -1 : idx;
+      renderLocalOnly(deInput.value);
+      return;
+    }
+    const aiChipBtn = e.target.closest("[data-ai-chip]");
+    if (aiChipBtn && currentAiData) {
+      const idx = parseInt(aiChipBtn.getAttribute("data-ai-chip"), 10);
+      selectedAiChipIdx = (selectedAiChipIdx === idx) ? -1 : idx;
+      renderAiSlot(currentAiData, currentGtText);
+      return;
+    }
+    const saveBtn = e.target.closest("[data-save-key]");
+    if (saveBtn) {
+      const key = saveBtn.getAttribute("data-save-key");
+      if (DICT[key]) toggleSaveEntry(DICT[key]);
+      return;
+    }
+    const saveAiBtn = e.target.closest("[data-save-ai]");
+    if (saveAiBtn && currentAiData && Array.isArray(currentAiData.tokens)) {
+      const idx = parseInt(saveAiBtn.getAttribute("data-save-ai"), 10);
+      const t = currentAiData.tokens[idx];
+      if (t) {
+        toggleSaveEntry({
+          w: t.lemma || t.surface, art: t.article || "", g: t.gender || "",
+          pos: t.pos || "", m: t.meaning || "", n: t.note || ""
+        });
+      }
+    }
+  });
+
+  // --- Vocab Drawer ---
+  function renderVocabList() {
+    const filtered = vocab.filter(v => {
+      if (vocabFilter === "all") return true;
+      if (vocabFilter === "other") return !["m","f","n","pl"].includes(v.g);
+      return v.g === vocabFilter;
+    });
+    if (!filtered.length) {
+      vocabList.innerHTML = `<div class="empty-guide">保存された単語はまだありません</div>`;
+      return;
+    }
+    vocabList.innerHTML = filtered.map(v => `<div class="vocab-item">
+      <div class="vocab-item-left" data-load-word="${escHtml(v.w)}">
+        <div style="display:flex; align-items:center; gap:5px;">
+          ${v.art ? `<span class="badge ${genderBadgeClass(v.g)}">${escHtml(v.art)}</span>` : ""}
+          <strong>${escHtml(v.w)}</strong>
+          ${v.pos ? `<span class="badge b-pos">${escHtml(v.pos)}</span>` : ""}
+        </div>
+        <div style="font-size:12.5px; color:var(--text-sub); margin-top:2px;">${escHtml(v.m)}</div>
+      </div>
+      <button class="mini-btn" type="button" data-del-word="${escHtml(v.w)}" title="削除">🗑</button>
+    </div>`).join("");
+  }
+
+  document.getElementById("openVocabBtn").addEventListener("click", () => {
+    renderVocabList();
+    vocabOverlay.classList.add("open");
+  });
+  document.getElementById("closeVocabBtn").addEventListener("click", () => vocabOverlay.classList.remove("open"));
+  vocabOverlay.addEventListener("click", (e) => { if (e.target === vocabOverlay) vocabOverlay.classList.remove("open"); });
+
+  document.getElementById("vocabFilters").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-f]");
+    if (!btn) return;
+    vocabFilter = btn.getAttribute("data-f");
+    document.querySelectorAll("#vocabFilters .pill").forEach(p => p.classList.toggle("active", p === btn));
+    renderVocabList();
+  });
+
+  vocabList.addEventListener("click", (e) => {
+    const del = e.target.closest("[data-del-word]");
+    if (del) {
+      const w = del.getAttribute("data-del-word");
+      vocab = vocab.filter(v => v.w !== w);
+      storeSet("wl_vocab_v1", vocab);
+      updateVocabCount();
+      renderVocabList();
+      return;
+    }
+    const load = e.target.closest("[data-load-word]");
+    if (load) {
+      deInput.value = load.getAttribute("data-load-word");
+      vocabOverlay.classList.remove("open");
+      renderLive(deInput.value, true);
+    }
+  });
+
+  document.getElementById("exportVocabBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(vocab, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "realtime_deutsch_vocab.json"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("JSONを書き出しました");
+  });
+
+  document.getElementById("clearVocabBtn").addEventListener("click", () => {
+    if (!vocab.length) return;
+    vocab = [];
+    storeSet("wl_vocab_v1", vocab);
+    updateVocabCount();
+    renderVocabList();
+    showToast("単語帳を空にしました");
+  });
+
+  // --- Settings Drawer ---
+  function openSettings() {
+    gtApiKeyInput.value = settings.gtKey || "";
+    geminiApiKeyInput.value = settings.geminiKey || "";
+    geminiModelInput.value = settings.geminiModel || "";
+    autoAiToggle.checked = settings.autoAi !== false;
+    apiTestStatus.className = "status-box";
+    settingsOverlay.classList.add("open");
+  }
+
+  document.getElementById("openSettingsBtn").addEventListener("click", openSettings);
+  document.getElementById("closeSettingsBtn").addEventListener("click", () => settingsOverlay.classList.remove("open"));
+  settingsOverlay.addEventListener("click", (e) => { if (e.target === settingsOverlay) settingsOverlay.classList.remove("open"); });
+
+  document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+    const key = geminiApiKeyInput.value.trim();
+    let model = geminiModelInput.value.trim().replace(/^models\//, "");
+    if (key && !model) {
+      setTestStatus("info", "モデルIDが空のため、無料枠対応モデルを自動探索中...");
+      try {
+        const found = await findWorkingFreeModel(key, "", (m) => setTestStatus("info", m));
+        model = found.model;
+        geminiModelInput.value = model;
+      } catch (err) {
+        setTestStatus("err", err.message || "自動探索に失敗しました");
+        return;
+      }
+    }
+    settings = {
+      gtKey: gtApiKeyInput.value.trim(),
+      geminiKey: key,
+      geminiModel: model,
+      autoAi: autoAiToggle.checked
+    };
+    storeSet("wl_settings_v2", settings);
+    updateApiDot();
+    settingsOverlay.classList.remove("open");
+    showToast("設定をこの端末に保存しました");
+    renderLive(deInput.value, true);
+  });
+
+  document.getElementById("resetKeysBtn").addEventListener("click", () => {
+    settings.gtKey = "";
+    settings.geminiKey = "";
+    settings.geminiModel = "";
+    gtApiKeyInput.value = "";
+    geminiApiKeyInput.value = "";
+    geminiModelInput.value = "";
+    storeSet("wl_settings_v2", settings);
+    updateApiDot();
+    setTestStatus("info", "保存済みAPIキーを消去しました。");
+    renderLive(deInput.value, true);
+  });
+
+  document.getElementById("toggleDebugBtn").addEventListener("click", () => {
+    const open = debugSection.style.display === "none";
+    debugSection.style.display = open ? "block" : "none";
+    const box = document.getElementById("debugBox");
+    if (box) box.textContent = debugLogs.length ? debugLogs.join("\n") : "ログはまだありません";
+  });
+
+  document.getElementById("copyDebugBtn").addEventListener("click", async () => {
+    const txt = debugLogs.join("\n") || "ログなし";
+    try {
+      await navigator.clipboard.writeText(txt);
+      showToast("デバッグログをコピーしました");
+    } catch (e) {
+      showToast("コピーできませんでした");
+    }
+  });
+
+  document.getElementById("clearDebugBtn").addEventListener("click", () => {
+    debugLogs.length = 0;
+    const box = document.getElementById("debugBox");
+    if (box) box.textContent = "ログをクリアしました";
+  });
+
+  // Init
+  addLog("INFO", `起動完了 (DICT=${DICT_KEYS.length}, CONJ=${Object.keys(CONJ).length})`);
+  updateVocabCount();
+  updateApiDot();
+  renderEmpty();
+})();
+</script>
+</body>
+</html>
